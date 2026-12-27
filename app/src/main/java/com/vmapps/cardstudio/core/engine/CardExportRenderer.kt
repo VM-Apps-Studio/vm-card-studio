@@ -366,6 +366,7 @@ class CardExportRenderer(private val context: Context) {
                     HorizontalAlign.START -> Layout.Alignment.ALIGN_NORMAL
                     HorizontalAlign.CENTER -> Layout.Alignment.ALIGN_CENTER
                     HorizontalAlign.END -> Layout.Alignment.ALIGN_OPPOSITE
+                    HorizontalAlign.JUSTIFY -> Layout.Alignment.ALIGN_NORMAL
                 }
                 val curveDeg = el.textStyle.curveAngleDeg
                 if (kotlin.math.abs(curveDeg) >= 2f && raw.isNotBlank()) {
@@ -386,6 +387,7 @@ class CardExportRenderer(private val context: Context) {
                         HorizontalAlign.START -> Paint.Align.LEFT
                         HorizontalAlign.CENTER -> Paint.Align.CENTER
                         HorizontalAlign.END -> Paint.Align.RIGHT
+                        HorizontalAlign.JUSTIFY -> Paint.Align.LEFT
                     }
                     canvas.save()
                     canvas.drawTextOnPath(raw, arcPath, 0f, textPx * 0.35f, tp)

@@ -25,7 +25,8 @@ enum class ElementType {
 enum class HorizontalAlign {
     START,
     CENTER,
-    END
+    END,
+    JUSTIFY
 }
 
 @Serializable

@@ -45,11 +45,13 @@ object ExtraFormatRenderer {
                         HorizontalAlign.START -> "start"
                         HorizontalAlign.CENTER -> "middle"
                         HorizontalAlign.END -> "end"
+                        HorizontalAlign.JUSTIFY -> "start"
                     }
                     val tx = when (el.textStyle.horizontalAlign) {
                         HorizontalAlign.START -> x + el.boxStyle.paddingMm
                         HorizontalAlign.CENTER -> x + el.widthMm / 2.0
                         HorizontalAlign.END -> x + el.widthMm - el.boxStyle.paddingMm
+                        HorizontalAlign.JUSTIFY -> x + el.boxStyle.paddingMm
                     }
                     val ty = y + (el.heightMm / 2.0) + (fontSizeMm * 0.35)
                     appendLine(
@@ -84,6 +86,7 @@ $body</svg>"""
                 HorizontalAlign.START -> "left"
                 HorizontalAlign.CENTER -> "center"
                 HorizontalAlign.END -> "right"
+                HorizontalAlign.JUSTIFY -> "justify"
             }
             val textHtml = if (isTextElement(el.type)) esc(resolveText(el, record)) else ""
             val fw = if (el.textStyle.bold) "700" else "400"
