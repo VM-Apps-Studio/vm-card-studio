@@ -158,6 +158,10 @@ private fun CardStudioRoot(
     val exportErr = stringResource(R.string.template_export_err)
     val importOk = stringResource(R.string.template_import_ok)
     val importErr = stringResource(R.string.template_import_err)
+    val autoLayoutOk = stringResource(R.string.editor_auto_layout_ok)
+    val autoLayoutErr = stringResource(R.string.editor_auto_layout_err)
+    val blueprintOk = stringResource(R.string.editor_blueprint_ok)
+    val blueprintErr = stringResource(R.string.editor_blueprint_err)
     val dataExportOk = stringResource(R.string.data_export_ok)
     val dataExportErr = stringResource(R.string.data_export_err)
     val dataImportOk = stringResource(R.string.data_import_ok)
@@ -283,6 +287,12 @@ private fun CardStudioRoot(
                         },
                         onImportTemplate = { uri ->
                             vm.importTemplate(uri, importOk, importErr)
+                        },
+                        onAutoLayoutExcel = { uri ->
+                            vm.autoLayoutFromDataFile(uri, autoLayoutOk, autoLayoutErr)
+                        },
+                        onImportBlueprint = { uri ->
+                            vm.importBlueprintFile(uri, blueprintOk, blueprintErr)
                         },
                         onOpenSetup = { navigateTab(AppDestination.SETUP) }
                     )

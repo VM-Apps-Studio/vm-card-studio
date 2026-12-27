@@ -21,6 +21,7 @@ import com.vmapps.cardstudio.core.data.PreferencesRepository
 import com.vmapps.cardstudio.core.data.SaveStatus
 import com.vmapps.cardstudio.core.data.StarterTemplates
 import com.vmapps.cardstudio.core.engine.AlignEdge
+import com.vmapps.cardstudio.core.engine.AutoLayoutEngine
 import com.vmapps.cardstudio.core.engine.DataMergeEngine
 import com.vmapps.cardstudio.core.engine.CardExportRenderer
 import com.vmapps.cardstudio.core.engine.EditorEngine
@@ -420,8 +421,77 @@ class MainViewModel(
                 return@launch
             }
             val fields = DataMergeEngine.extractDynamicFields(current)
-            _pendingMapping.value = DataMergeEngine.autoMapColumns(table.headers, fields)
-            _pendingTable.value = table
+            val autoMap = DataMergeEngine.autoMapColumns(table.headers, fields)
+            if (AutoLayoutEngine.isExactAutoMatch(table.headers, fields, autoMap)) {
+                val newRecords = DataMergeEngine.buildRecordsFromTable(table, fields, autoMap, current.photoKeys.toSet())
+                saveProject(current.copy(records = newRecords), pushUndo = true)
+                _dataMessage.value = "Auto-matched ${newRecords.size} rows"
+            } else {
+                _pendingMapping.value = autoMap
+                _pendingTable.value = table
+            }
+        }
+    }
+
+    fun autoLayoutFromDataFile(uri: Uri, okMsg: String, errMsg: String) {
+        val current = activeProject.value ?: return
+        viewModelScope.launch {
+            val bytes = photoStorageHelper.readBytesFromUri(uri).getOrNull()
+            if (bytes == null) {
+                _templateMessage.value = errMsg
+                return@launch
+            }
+            val displayName = photoStorageHelper.queryDisplayName(uri).orEmpty().lowercase()
+            val table = runCatching {
+                if (displayName.endsWith(".xlsx") || (bytes.size >= 2 && bytes[0] == 0x50.toByte() && bytes[1] == 0x4B.toByte())) {
+                    DataMergeEngine.parseXlsx(bytes)
+                } else {
+                    DataMergeEngine.parseCsv(bytes.toString(Charsets.UTF_8))
+                }
+            }.getOrNull()
+            if (table == null || table.headers.isEmpty()) {
+                _templateMessage.value = errMsg
+                return@launch
+            }
+            val generated = AutoLayoutEngine.generateFromColumns(table.headers, current.setup)
+            if (generated.isEmpty()) {
+                _templateMessage.value = errMsg
+                return@launch
+            }
+            val updatedProject = current.copy(frontElements = generated)
+            val fields = DataMergeEngine.extractDynamicFields(updatedProject)
+            val mapping = DataMergeEngine.autoMapColumns(table.headers, fields)
+            val records = DataMergeEngine.buildRecordsFromTable(table, fields, mapping, current.photoKeys.toSet())
+            saveProject(updatedProject.copy(records = records), pushUndo = true)
+            _selectedElementId.value = generated.firstOrNull()?.id
+            _templateMessage.value = okMsg
+        }
+    }
+
+    fun importBlueprintFile(uri: Uri, okMsg: String, errMsg: String) {
+        val current = activeProject.value ?: return
+        viewModelScope.launch {
+            val bytes = photoStorageHelper.readBytesFromUri(uri).getOrNull()
+            if (bytes == null) {
+                _templateMessage.value = errMsg
+                return@launch
+            }
+            val text = bytes.toString(Charsets.UTF_8)
+            val name = photoStorageHelper.queryDisplayName(uri).orEmpty().lowercase()
+            val elements = runCatching {
+                if (name.endsWith(".html") || name.endsWith(".htm") || text.contains("<div", ignoreCase = true)) {
+                    AutoLayoutEngine.parseHtmlBlueprint(text, current.setup)
+                } else {
+                    AutoLayoutEngine.parseSvgBlueprint(text, current.setup)
+                }
+            }.getOrNull()
+            if (elements.isNullOrEmpty()) {
+                _templateMessage.value = errMsg
+                return@launch
+            }
+            saveProject(current.copy(frontElements = elements), pushUndo = true)
+            _selectedElementId.value = elements.firstOrNull()?.id
+            _templateMessage.value = okMsg
         }
     }
 

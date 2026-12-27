@@ -37,6 +37,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Redo
 import androidx.compose.material.icons.automirrored.outlined.Undo
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.AutoFixHigh
 import androidx.compose.material.icons.outlined.ArrowDownward
 import androidx.compose.material.icons.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.ArrowForward
@@ -153,6 +154,8 @@ fun EditorScreen(
     onRedo: () -> Unit,
     onExportTemplate: (CardProject, Uri) -> Unit,
     onImportTemplate: (Uri) -> Unit,
+    onAutoLayoutExcel: (Uri) -> Unit,
+    onImportBlueprint: (Uri) -> Unit,
     onOpenSetup: () -> Unit
 ) {
     var selectedSide by remember { mutableStateOf(PageSide.FRONT) }
@@ -182,6 +185,16 @@ fun EditorScreen(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
         if (uri != null) onImportTemplate(uri)
+    }
+    val autoLayoutLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) onAutoLayoutExcel(uri)
+    }
+    val blueprintLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) onImportBlueprint(uri)
     }
 
     LaunchedEffect(project?.id, activeSide, bgConfig?.localFileName) {
@@ -1016,6 +1029,25 @@ fun EditorScreen(
                     text = stringResource(R.string.template_import),
                     leadingIcon = Icons.Outlined.FileUpload,
                     onClick = { importLauncher.launch(arrayOf("application/json", "application/octet-stream", "*/*")) },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            // Smart Auto-Layout row (Excel -> Layout & SVG/HTML Blueprint)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(VmTokens.Space.sm)
+            ) {
+                VmSecondaryButton(
+                    text = stringResource(R.string.editor_auto_layout_excel),
+                    leadingIcon = Icons.Outlined.AutoFixHigh,
+                    onClick = { autoLayoutLauncher.launch(arrayOf("text/csv", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "*/*")) },
+                    modifier = Modifier.weight(1f)
+                )
+                VmSecondaryButton(
+                    text = stringResource(R.string.editor_import_blueprint),
+                    leadingIcon = Icons.Outlined.ViewQuilt,
+                    onClick = { blueprintLauncher.launch(arrayOf("image/svg+xml", "text/html", "*/*")) },
                     modifier = Modifier.weight(1f)
                 )
             }
