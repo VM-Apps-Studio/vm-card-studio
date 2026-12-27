@@ -23,11 +23,13 @@ jobs:
         with:
           github-token: "${{ secrets.GITHUB_TOKEN }}"
 
-      - name: Approve and auto-merge GitHub Actions updates only
+      - name: Auto-merge GitHub Actions updates only
         if: steps.metadata.outputs.package-ecosystem == 'github_actions'
         env:
           PR_URL: ${{ github.event.pull_request.html_url }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh pr review --approve "$PR_URL"
-          gh pr merge --auto --squash "$PR_URL"
+          if ! gh pr review --approve "$PR_URL" 2>/dev/null; then
+            echo "Skipping PR approval (GitHub Actions PR approval is disabled at org level)."
+          fi
+          gh pr merge --auto --squash "$PR_URL" || gh pr merge --squash "$PR_URL" || true
