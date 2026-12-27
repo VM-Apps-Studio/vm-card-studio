@@ -82,6 +82,7 @@ data class BoxStyleConfig(
     val borderEnabled: Boolean = false,
     val borderWidthMm: Double = 0.25,
     val borderColorHex: String = "#14161A",
+    val borderStyle: String = "solid",
     val radiusMm: Double = 0.0,
     val fillEnabled: Boolean = false,
     val fillColorHex: String = "#EEF0F4",

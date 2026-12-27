@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.DashPathEffect
 import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
@@ -330,6 +331,10 @@ class CardExportRenderer(private val context: Context) {
                 color = safeColor(el.boxStyle.borderColorHex, Color.BLACK)
                 style = Paint.Style.STROKE
                 strokeWidth = (el.boxStyle.borderWidthMm * scaleX).toFloat().coerceAtLeast(1f)
+                when (el.boxStyle.borderStyle) {
+                    "dashed" -> pathEffect = DashPathEffect(floatArrayOf(strokeWidth * 4f, strokeWidth * 2.5f), 0f)
+                    "dotted" -> pathEffect = DashPathEffect(floatArrayOf(strokeWidth * 1.2f, strokeWidth * 2f), 0f)
+                }
             }
             if (cornerPx > 0f) canvas.drawRoundRect(rect, cornerPx, cornerPx, p) else canvas.drawRect(rect, p)
         }

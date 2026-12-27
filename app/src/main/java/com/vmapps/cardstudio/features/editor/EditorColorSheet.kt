@@ -25,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
 import com.vmapps.cardstudio.R
@@ -41,14 +42,16 @@ import com.vmapps.cardstudio.core.design.parseVmHexColor
 fun BgColorPickerSheet(
     currentHex: String,
     onDismiss: () -> Unit,
-    onApply: (String) -> Unit
+    onApply: (String) -> Unit,
+    titleRes: Int = R.string.editor_bg_color_title,
+    subtitleRes: Int = R.string.editor_bg_color_sub
 ) {
     var selectedHex by remember(currentHex) { mutableStateOf(currentHex.uppercase()) }
     var hexInput by remember(currentHex) { mutableStateOf(currentHex.uppercase()) }
 
     VmBottomSheet(
-        title = stringResource(R.string.editor_bg_color_title),
-        subtitle = stringResource(R.string.editor_bg_color_sub),
+        title = stringResource(titleRes),
+        subtitle = stringResource(subtitleRes),
         onDismissRequest = onDismiss,
         footer = {
             Row(
@@ -72,11 +75,7 @@ fun BgColorPickerSheet(
                 VmCardPalette.backgroundSwatches.forEach { hex ->
                     val swatchColor = parseVmHexColor(hex, MaterialTheme.colorScheme.surface)
                     val isSelected = selectedHex.equals(hex, ignoreCase = true)
-                    val checkTint = if (swatchColor.luminance() > 0.5f) {
-                        MaterialTheme.colorScheme.scrim
-                    } else {
-                        MaterialTheme.colorScheme.surfaceContainerLowest
-                    }
+                    val checkTint = if (swatchColor.luminance() > 0.45f) Color.Black else Color.White
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier

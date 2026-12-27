@@ -4,6 +4,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,12 +18,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckBox
 import androidx.compose.material.icons.outlined.CheckBoxOutlineBlank
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
@@ -256,6 +260,7 @@ fun VmCheckboxRow(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VmSlider(
     value: Float,
@@ -264,15 +269,43 @@ fun VmSlider(
     modifier: Modifier = Modifier
 ) {
     val cs = MaterialTheme.colorScheme
+    val fraction = ((value - valueRange.start) / (valueRange.endInclusive - valueRange.start).coerceAtLeast(0.0001f)).coerceIn(0f, 1f)
     Slider(
         value = value,
         onValueChange = onValueChange,
         valueRange = valueRange,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().height(VmTokens.Size.micro),
         colors = SliderDefaults.colors(
             thumbColor = cs.primary,
             activeTrackColor = cs.primary,
             inactiveTrackColor = vmUtilityControlColor()
-        )
+        ),
+        thumb = {
+            Box(
+                modifier = Modifier
+                    .size(VmTokens.Size.iconMd)
+                    .shadow(VmTokens.Elevation.primaryBtn, CircleShape)
+                    .clip(CircleShape)
+                    .background(cs.primary)
+                    .border(VmTokens.Stroke.cardGuide, cs.surfaceContainerLowest, CircleShape)
+            )
+        },
+        track = {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(VmTokens.Space.xs)
+                    .clip(RoundedCornerShape(VmTokens.Radius.pill))
+                    .background(vmUtilityControlColor())
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(fraction)
+                        .height(VmTokens.Space.xs)
+                        .clip(RoundedCornerShape(VmTokens.Radius.pill))
+                        .background(cs.primary)
+                )
+            }
+        }
     )
 }

@@ -14,6 +14,10 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
+import kotlin.math.abs
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -1234,6 +1238,48 @@ fun EditorScreen(
                                         )
                                     }
                                 }
+                                if (selectedElement.boxStyle.borderEnabled) {
+                                    Spacer(modifier = Modifier.height(VmTokens.Space.xs))
+                                    FlowRow(
+                                        horizontalArrangement = Arrangement.spacedBy(VmTokens.Space.gap),
+                                        verticalArrangement = Arrangement.spacedBy(VmTokens.Space.gap)
+                                    ) {
+                                        listOf(
+                                            "solid" to R.string.editor_border_solid,
+                                            "dashed" to R.string.editor_border_dashed,
+                                            "dotted" to R.string.editor_border_dotted
+                                        ).forEach { (stKey, stRes) ->
+                                            VmChip(
+                                                label = stringResource(stRes),
+                                                selected = selectedElement.boxStyle.borderStyle == stKey,
+                                                onClick = {
+                                                    onUpdateElement(activeSide, selectedElement.copy(boxStyle = selectedElement.boxStyle.copy(borderStyle = stKey)), true)
+                                                },
+                                                dense = true
+                                            )
+                                        }
+                                    }
+                                    Spacer(modifier = Modifier.height(VmTokens.Space.xs))
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(VmTokens.Space.sm)
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.editor_border_width_label, selectedElement.boxStyle.borderWidthMm.toFloat()),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        VmSlider(
+                                            value = selectedElement.boxStyle.borderWidthMm.toFloat().coerceIn(0.2f, 2.5f),
+                                            onValueChange = { w ->
+                                                onUpdateElement(activeSide, selectedElement.copy(boxStyle = selectedElement.boxStyle.copy(borderWidthMm = w.toDouble())), false)
+                                            },
+                                            valueRange = 0.2f..2.5f,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                }
                             }
                             "rotate" -> {
                                 val deg = selectedElement.rotationDeg
@@ -1362,8 +1408,16 @@ fun EditorScreen(
             "table_border" -> TableEngine.ensureTable(colorEl.tableConfig).borderColorHex
             else -> colorEl.textStyle.colorHex
         }
+        val (colorTitleRes, colorSubRes) = when (colorTargetKey) {
+            "fill" -> R.string.editor_fill_color_title to R.string.editor_fill_color_sub
+            "border" -> R.string.editor_border_color_title to R.string.editor_border_color_sub
+            "table_border" -> R.string.editor_table_border_color_title to R.string.editor_table_border_color_sub
+            else -> R.string.editor_text_color_title to R.string.editor_text_color_sub
+        }
         BgColorPickerSheet(
             currentHex = currentHex,
+            titleRes = colorTitleRes,
+            subtitleRes = colorSubRes,
             onDismiss = { styleColorTarget = null },
             onApply = { hex ->
                 styleColorTarget = null
@@ -1513,19 +1567,52 @@ private fun ElementPreviewBody(
                     HorizontalAlign.END -> TextAlign.End
                     HorizontalAlign.JUSTIFY -> TextAlign.Justify
                 }
-                Text(
-                    text = content,
-                    color = textCol,
-                    fontFamily = VmCardFonts.resolveComposeFont(element.textStyle.fontFamily),
-                    fontSize = (element.textStyle.fontSizePt * 1.0f).sp,
-                    fontWeight = if (element.textStyle.bold) FontWeight.Bold else FontWeight.Normal,
-                    fontStyle = if (element.textStyle.italic) FontStyle.Italic else FontStyle.Normal,
-                    textDecoration = if (element.textStyle.underline) TextDecoration.Underline else TextDecoration.None,
-                    textAlign = hAlign,
-                    maxLines = element.textStyle.maxLines,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = VmTokens.Space.xxs)
-                )
+                val curveDeg = element.textStyle.curveAngleDeg
+                if (abs(curveDeg) > 1f) {
+                    val argb = textCol.toArgb()
+                    val fontPxBase = (element.textStyle.fontSizePt * 1.25f).coerceAtLeast(8f)
+                    val alignPaint = when (element.textStyle.horizontalAlign) {
+                        HorizontalAlign.START, HorizontalAlign.JUSTIFY -> android.graphics.Paint.Align.LEFT
+                        HorizontalAlign.CENTER -> android.graphics.Paint.Align.CENTER
+                        HorizontalAlign.END -> android.graphics.Paint.Align.RIGHT
+                    }
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        drawIntoCanvas { c ->
+                            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                                color = argb
+                                textSize = fontPxBase * density * 0.5f
+                                textAlign = alignPaint
+                                isUnderlineText = element.textStyle.underline
+                                typeface = VmCardFonts.resolveAndroidTypeface(
+                                    element.textStyle.fontFamily,
+                                    element.textStyle.bold,
+                                    element.textStyle.italic
+                                )
+                            }
+                            val path = android.graphics.Path()
+                            val padX = size.width * 0.04f
+                            val midY = size.height * 0.55f
+                            val ctrlOffset = (curveDeg / 180f) * size.height * 1.35f
+                            path.moveTo(padX, midY)
+                            path.quadTo(size.width / 2f, midY + ctrlOffset, size.width - padX, midY)
+                            c.nativeCanvas.drawTextOnPath(content, path, 0f, 0f, paint)
+                        }
+                    }
+                } else {
+                    Text(
+                        text = content,
+                        color = textCol,
+                        fontFamily = VmCardFonts.resolveComposeFont(element.textStyle.fontFamily),
+                        fontSize = (element.textStyle.fontSizePt * 1.0f).sp,
+                        fontWeight = if (element.textStyle.bold) FontWeight.Bold else FontWeight.Normal,
+                        fontStyle = if (element.textStyle.italic) FontStyle.Italic else FontStyle.Normal,
+                        textDecoration = if (element.textStyle.underline) TextDecoration.Underline else TextDecoration.None,
+                        textAlign = hAlign,
+                        maxLines = element.textStyle.maxLines,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = VmTokens.Space.xxs)
+                    )
+                }
             }
             ElementType.TABLE -> {
                 val tbl = TableEngine.ensureTable(element.tableConfig)

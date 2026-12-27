@@ -381,4 +381,16 @@
     <string name="editor_table_col_w_inc">चौड़ाई +</string>
     <string name="update_default_notes">नए सुधार, बेहतर अनुभव और बग फ़िक्स।</string>
     <string name="editor_style_color">रंग</string>
+    <string name="editor_text_color_title">टेक्स्ट रंग</string>
+    <string name="editor_text_color_sub">चुने हुए टेक्स्ट का रंग चुनें</string>
+    <string name="editor_fill_color_title">फ़िल रंग</string>
+    <string name="editor_fill_color_sub">इस बॉक्स के अंदर का रंग चुनें</string>
+    <string name="editor_border_color_title">बॉर्डर रंग</string>
+    <string name="editor_border_color_sub">बॉक्स की बॉर्डर का रंग चुनें</string>
+    <string name="editor_table_border_color_title">टेबल बॉर्डर रंग</string>
+    <string name="editor_table_border_color_sub">टेबल ग्रिड की बॉर्डर का रंग चुनें</string>
+    <string name="editor_border_width_label">बॉर्डर %.1f mm</string>
+    <string name="editor_border_solid">सीधी</string>
+    <string name="editor_border_dashed">डैश</string>
+    <string name="editor_border_dotted">डॉट</string>
 </resources>

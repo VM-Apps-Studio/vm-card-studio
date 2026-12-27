@@ -381,4 +381,16 @@
     <string name="editor_table_col_w_inc">W +</string>
     <string name="update_default_notes">General improvements, polish, and bug fixes.</string>
     <string name="editor_style_color">Color</string>
+    <string name="editor_text_color_title">Text Color</string>
+    <string name="editor_text_color_sub">Choose a color for the selected text</string>
+    <string name="editor_fill_color_title">Fill Color</string>
+    <string name="editor_fill_color_sub">Choose a fill color for this box</string>
+    <string name="editor_border_color_title">Border Color</string>
+    <string name="editor_border_color_sub">Choose a color for the box border</string>
+    <string name="editor_table_border_color_title">Table Border Color</string>
+    <string name="editor_table_border_color_sub">Choose a color for table grid borders</string>
+    <string name="editor_border_width_label">Border %.1f mm</string>
+    <string name="editor_border_solid">Solid</string>
+    <string name="editor_border_dashed">Dashed</string>
+    <string name="editor_border_dotted">Dotted</string>
 </resources>
