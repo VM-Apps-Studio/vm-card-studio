@@ -361,4 +361,22 @@
     <string name="editor_align_h_justify">जस्टिफ़ाई</string>
     <string name="update_now_plain">अभी अपडेट करें</string>
     <string name="update_downloading_pct">डाउनलोड हो रहा है… %1$d%%</string>
+    <string name="editor_tool_table">टेबल</string>
+    <string name="editor_table_add_row">+ पंक्ति</string>
+    <string name="editor_table_del_row">- पंक्ति</string>
+    <string name="editor_table_add_col">+ कॉलम</string>
+    <string name="editor_table_del_col">- कॉलम</string>
+    <string name="editor_table_header">हेडर</string>
+    <string name="editor_table_fit_width">पूरी चौड़ाई</string>
+    <string name="editor_table_edit_cells">सेल संपादित करें</string>
+    <string name="editor_table_cells_hint">ऑटो मेल मर्ज के लिए हिंदी/इंग्लिश टेक्स्ट या {{column}} लिखें।</string>
+    <string name="editor_table_header_row_label">हेडर पंक्ति</string>
+    <string name="editor_table_row_label">पंक्ति %1$d</string>
+    <string name="editor_table_merge_right">मर्ज →</string>
+    <string name="editor_table_merge_down">मर्ज ↓</string>
+    <string name="editor_table_split">स्प्लिट</string>
+    <string name="editor_table_row_h_dec">ऊँचाई -</string>
+    <string name="editor_table_row_h_inc">ऊँचाई +</string>
+    <string name="editor_table_col_w_dec">चौड़ाई -</string>
+    <string name="editor_table_col_w_inc">चौड़ाई +</string>
 </resources>

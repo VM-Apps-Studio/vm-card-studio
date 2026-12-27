@@ -361,4 +361,22 @@
     <string name="editor_align_h_justify">Justify</string>
     <string name="update_now_plain">Update now</string>
     <string name="update_downloading_pct">Downloading… %1$d%%</string>
+    <string name="editor_tool_table">Table</string>
+    <string name="editor_table_add_row">+ Row</string>
+    <string name="editor_table_del_row">- Row</string>
+    <string name="editor_table_add_col">+ Col</string>
+    <string name="editor_table_del_col">- Col</string>
+    <string name="editor_table_header">Header</string>
+    <string name="editor_table_fit_width">Fit Width</string>
+    <string name="editor_table_edit_cells">Edit Cells</string>
+    <string name="editor_table_cells_hint">Type Hindi/English text or {{column}} placeholders for auto mail merge.</string>
+    <string name="editor_table_header_row_label">Header Row</string>
+    <string name="editor_table_row_label">Row %1$d</string>
+    <string name="editor_table_merge_right">Merge →</string>
+    <string name="editor_table_merge_down">Merge ↓</string>
+    <string name="editor_table_split">Split</string>
+    <string name="editor_table_row_h_dec">H -</string>
+    <string name="editor_table_row_h_inc">H +</string>
+    <string name="editor_table_col_w_dec">W -</string>
+    <string name="editor_table_col_w_inc">W +</string>
 </resources>

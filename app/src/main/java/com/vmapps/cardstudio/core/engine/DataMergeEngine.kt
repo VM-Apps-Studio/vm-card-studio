@@ -38,7 +38,8 @@ object DataMergeEngine {
         val tokenRegex = Regex("\\{\\{\\s*([^{}]+?)\\s*\\}\\}")
         allElements.forEach { el ->
             // Extract inline {{token}} placeholders from ANY element (letters, resumes, notices, cards)
-            val combinedText = "${el.labelPrefix} ${el.text}"
+            val tableText = el.tableConfig?.cells?.flatten()?.joinToString(" ").orEmpty()
+            val combinedText = "${el.labelPrefix} ${el.text} $tableText"
             val inlineTokens = tokenRegex.findAll(combinedText)
                 .map { it.groupValues[1].trim() }
                 .filter { it.isNotEmpty() }

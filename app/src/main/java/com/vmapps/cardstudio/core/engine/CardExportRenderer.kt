@@ -404,8 +404,86 @@ class CardExportRenderer(private val context: Context) {
                     canvas.restore()
                 }
             }
+            ElementType.TABLE -> {
+                val tbl = TableEngine.ensureTable(el.tableConfig)
+                val totalColW = tbl.colWeights.sum().coerceAtLeast(0.1f)
+                val totalRowH = tbl.rowWeights.sum().coerceAtLeast(0.1f)
+                val rectW = rect.width()
+                val rectH = rect.height()
+                val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    style = Paint.Style.STROKE
+                    color = safeColor(tbl.borderColorHex, Color.DKGRAY)
+                    strokeWidth = kotlin.math.max(1f, (el.boxStyle.borderWidthMm * dpi / 25.4).toFloat())
+                }
+                val headerFillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    style = Paint.Style.FILL
+                    color = safeColor(tbl.headerBgHex, Color.LTGRAY)
+                }
+                val cellTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = safeColor(el.textStyle.colorHex, Color.BLACK)
+                    textSize = (el.textStyle.fontSizePt * dpi / 72.0).toFloat()
+                    typeface = VmCardFonts.resolveAndroidTypeface(el.textStyle.fontFamily, el.textStyle.bold, el.textStyle.italic)
+                    textAlign = when (tbl.cellAlign) {
+                        HorizontalAlign.START, HorizontalAlign.JUSTIFY -> Paint.Align.LEFT
+                        HorizontalAlign.CENTER -> Paint.Align.CENTER
+                        HorizontalAlign.END -> Paint.Align.RIGHT
+                    }
+                }
+                val hdrTextPaint = Paint(cellTextPaint).apply {
+                    typeface = VmCardFonts.resolveAndroidTypeface(el.textStyle.fontFamily, true, el.textStyle.italic)
+                }
+                var curY = rect.top
+                for (r in 0 until tbl.rows) {
+                    val rowH = rectH * (tbl.rowWeights[r] / totalRowH)
+                    var curX = rect.left
+                    val isHeader = r == 0 && tbl.headerRow
+                    for (c in 0 until tbl.cols) {
+                        val colW = rectW * (tbl.colWeights[c] / totalColW)
+                        if (TableEngine.isCoveredBySpan(tbl, r, c)) {
+                            curX += colW
+                            continue
+                        }
+                        val sp = TableEngine.spanFor(tbl, r, c)
+                        val spanW = (c until (c + sp.colSpan).coerceAtMost(tbl.cols))
+                            .sumOf { (rectW * (tbl.colWeights[it] / totalColW)).toDouble() }.toFloat()
+                        val spanH = (r until (r + sp.rowSpan).coerceAtMost(tbl.rows))
+                            .sumOf { (rectH * (tbl.rowWeights[it] / totalRowH)).toDouble() }.toFloat()
+                        val cellRect = RectF(curX, curY, curX + spanW, curY + spanH)
+                        if (isHeader) {
+                            canvas.drawRect(cellRect, headerFillPaint)
+                        }
+                        if (tbl.borderEnabled) {
+                            canvas.drawRect(cellRect, borderPaint)
+                        }
+                        val rawCell = tbl.cells.getOrNull(r)?.getOrNull(c).orEmpty()
+                        val mergedCell = replaceTokens(rawCell, record)
+                        val p = if (isHeader) hdrTextPaint else cellTextPaint
+                        val tx = when (tbl.cellAlign) {
+                            HorizontalAlign.START, HorizontalAlign.JUSTIFY -> cellRect.left + 6f
+                            HorizontalAlign.CENTER -> cellRect.centerX()
+                            HorizontalAlign.END -> cellRect.right - 6f
+                        }
+                        val fm = p.fontMetrics
+                        val ty = cellRect.centerY() - (fm.ascent + fm.descent) / 2f
+                        canvas.save()
+                        canvas.clipRect(cellRect)
+                        canvas.drawText(mergedCell, tx, ty, p)
+                        canvas.restore()
+                        curX += colW
+                    }
+                    curY += rowH
+                }
+            }
             else -> Unit
         }
+    }
+
+    private fun replaceTokens(raw: String, record: CardRecord): String {
+        var result = raw
+        record.values.forEach { (k, v) ->
+            result = result.replace("{{$k}}", v, ignoreCase = true)
+        }
+        return result
     }
 
     private fun resolveText(el: CardElement, record: CardRecord): String {

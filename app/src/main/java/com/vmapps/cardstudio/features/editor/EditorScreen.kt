@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -29,6 +30,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -127,6 +129,9 @@ import androidx.compose.material.icons.outlined.RotateRight
 import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.ui.platform.LocalConfiguration
 import com.vmapps.cardstudio.core.design.VmCardFonts
+import com.vmapps.cardstudio.core.engine.TableEngine
+import androidx.compose.material.icons.outlined.TableChart
+import androidx.compose.material.icons.outlined.SwapHoriz
 import com.vmapps.cardstudio.core.design.VmSlider
 import com.vmapps.cardstudio.core.design.VmTokens
 import com.vmapps.cardstudio.core.design.parseVmHexColor
@@ -175,6 +180,7 @@ fun EditorScreen(
     var showBgColorSheet by remember { mutableStateOf(false) }
     var inlineEditElement by remember { mutableStateOf<CardElement?>(null) }
     var styleColorTarget by remember { mutableStateOf<String?>(null) }
+    var showTableCellsDialog by remember { mutableStateOf(false) }
     var activeToolPanel by remember(selectedElementId) { mutableStateOf<String?>(null) }
     var showFontMenu by remember(selectedElementId) { mutableStateOf(false) }
     var showSizeMenu by remember(selectedElementId) { mutableStateOf(false) }
@@ -726,18 +732,7 @@ fun EditorScreen(
                             )
                             val snap = if (snapGridEnabled) EditorEngine.DEFAULT_GRID_MM else null
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                if (selectedElement.type in setOf(
-                                        ElementType.STATIC_TEXT,
-                                        ElementType.DYNAMIC_FIELD,
-                                        ElementType.LABEL_VALUE,
-                                        ElementType.AUTO_SERIAL,
-                                        ElementType.ISSUE_DATE
-                                    )
-                                ) {
-                                    VmIconButton(Icons.Outlined.Edit, stringResource(R.string.editor_edit_text), {
-                                        inlineEditElement = selectedElement
-                                    })
-                                }
+
                                 VmIconButton(Icons.Outlined.ArrowBack, stringResource(R.string.editor_align_left), {
                                     onMoveSelected(activeSide, -1.0, 0.0, snap)
                                 })
@@ -762,14 +757,23 @@ fun EditorScreen(
                         val isHindiUi = LocalConfiguration.current.locales.get(0)?.language == "hi"
                         Spacer(modifier = Modifier.height(VmTokens.Space.xs))
 
-                        // Row 1: Text Controls (Font Dropdown, Size Dropdown, Style toggle, Text Color)
-                        if (isSelectedTextEl) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(VmTokens.Space.gap),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Box(modifier = Modifier.weight(1.1f)) {
+                        // Single Horizontal Scrolling Contextual Tab Strip (Canva/CapCut-style)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(VmTokens.Space.gap),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            if (isSelectedTextEl) {
+                                VmChip(
+                                    label = stringResource(R.string.editor_edit_text),
+                                    selected = false,
+                                    leadingIcon = Icons.Outlined.Edit,
+                                    onClick = { inlineEditElement = selectedElement },
+                                    dense = true
+                                )
+                                Box {
                                     VmChip(
                                         label = stringResource(R.string.editor_tool_font),
                                         selected = showFontMenu,
@@ -806,8 +810,7 @@ fun EditorScreen(
                                         }
                                     }
                                 }
-
-                                Box(modifier = Modifier.weight(1f)) {
+                                Box {
                                     VmChip(
                                         label = "${selectedElement.textStyle.fontSizePt.roundToInt()} pt",
                                         selected = showSizeMenu,
@@ -821,8 +824,7 @@ fun EditorScreen(
                                     ) {
                                         val curPt = selectedElement.textStyle.fontSizePt
                                         Column(
-                                            modifier = Modifier
-                                                .padding(horizontal = VmTokens.Space.md, vertical = VmTokens.Space.xs),
+                                            modifier = Modifier.padding(horizontal = VmTokens.Space.md, vertical = VmTokens.Space.xs),
                                             verticalArrangement = Arrangement.spacedBy(VmTokens.Space.xs)
                                         ) {
                                             Row(
@@ -853,7 +855,6 @@ fun EditorScreen(
                                         }
                                     }
                                 }
-
                                 VmChip(
                                     label = stringResource(R.string.editor_tool_style),
                                     selected = activeToolPanel == "style",
@@ -861,21 +862,36 @@ fun EditorScreen(
                                     onClick = { activeToolPanel = if (activeToolPanel == "style") null else "style" },
                                     dense = true
                                 )
-                                VmIconButton(
-                                    icon = Icons.Outlined.Palette,
-                                    contentDescription = stringResource(R.string.editor_style_target_text),
-                                    onClick = { styleColorTarget = "text" }
+                                VmChip(
+                                    label = stringResource(R.string.editor_style_color),
+                                    selected = false,
+                                    leadingIcon = Icons.Outlined.Palette,
+                                    onClick = { styleColorTarget = "text" },
+                                    dense = true
+                                )
+                                VmChip(
+                                    label = stringResource(R.string.editor_tool_curve),
+                                    selected = activeToolPanel == "curve" || selectedElement.textStyle.curveAngleDeg != 0f,
+                                    onClick = { activeToolPanel = if (activeToolPanel == "curve") null else "curve" },
+                                    dense = true
                                 )
                             }
-                            Spacer(modifier = Modifier.height(VmTokens.Space.xs))
-                        }
-
-                        // Row 2: Balanced Object Tools (Box, Rotate, Curve, Lock, Delete)
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(VmTokens.Space.gap),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
+                            if (selectedElement.type == ElementType.TABLE) {
+                                VmChip(
+                                    label = stringResource(R.string.editor_table_edit_cells),
+                                    selected = false,
+                                    leadingIcon = Icons.Outlined.Edit,
+                                    onClick = { showTableCellsDialog = true },
+                                    dense = true
+                                )
+                                VmChip(
+                                    label = stringResource(R.string.editor_tool_table),
+                                    selected = activeToolPanel == "table",
+                                    leadingIcon = Icons.Outlined.TableChart,
+                                    onClick = { activeToolPanel = if (activeToolPanel == "table") null else "table" },
+                                    dense = true
+                                )
+                            }
                             VmChip(
                                 label = stringResource(R.string.editor_tool_box),
                                 selected = activeToolPanel == "box",
@@ -890,27 +906,21 @@ fun EditorScreen(
                                 onClick = { activeToolPanel = if (activeToolPanel == "rotate") null else "rotate" },
                                 dense = true
                             )
-                            if (isSelectedTextEl) {
-                                VmChip(
-                                    label = stringResource(R.string.editor_tool_curve),
-                                    selected = activeToolPanel == "curve" || selectedElement.textStyle.curveAngleDeg != 0f,
-                                    onClick = { activeToolPanel = if (activeToolPanel == "curve") null else "curve" },
-                                    dense = true
-                                )
-                            }
-                            Spacer(modifier = Modifier.weight(1f))
-                            VmIconButton(
-                                icon = Icons.Outlined.LockOpen,
-                                contentDescription = stringResource(R.string.editor_prop_lock),
+                            VmChip(
+                                label = stringResource(R.string.editor_prop_lock),
+                                selected = false,
+                                leadingIcon = Icons.Outlined.LockOpen,
                                 onClick = {
                                     onUpdateElement(activeSide, selectedElement.copy(locked = true), true)
-                                }
+                                },
+                                dense = true
                             )
-                            VmIconButton(
-                                icon = Icons.Outlined.Delete,
-                                contentDescription = stringResource(R.string.action_delete),
-                                tint = MaterialTheme.colorScheme.error,
-                                onClick = { onDeleteElement(activeSide, selectedElement.id) }
+                            VmChip(
+                                label = stringResource(R.string.action_delete),
+                                selected = false,
+                                leadingIcon = Icons.Outlined.Delete,
+                                onClick = { onDeleteElement(activeSide, selectedElement.id) },
+                                dense = true
                             )
                         }
 
@@ -992,6 +1002,164 @@ fun EditorScreen(
                                             shape = RoundedCornerShape(VmTokens.Radius.sm),
                                             color = if (sel) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
                                             onClick = { onUpdateElement(activeSide, selectedElement.copy(textStyle = ts.copy(horizontalAlign = alignOpt)), true) }
+                                        ) {
+                                            Box(
+                                                modifier = Modifier.size(VmTokens.Size.denseChip),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Icon(
+                                                    imageVector = iconVec,
+                                                    contentDescription = stringResource(descRes),
+                                                    tint = if (sel) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                                                    modifier = Modifier.size(VmTokens.Size.iconSm)
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            "table" -> if (selectedElement.type == ElementType.TABLE) {
+                                val tbl = TableEngine.ensureTable(selectedElement.tableConfig)
+                                Spacer(modifier = Modifier.height(VmTokens.Space.sm))
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(VmTokens.Space.gap),
+                                    verticalArrangement = Arrangement.spacedBy(VmTokens.Space.gap)
+                                ) {
+                                    VmChip(
+                                        label = stringResource(R.string.editor_table_add_row),
+                                        selected = false,
+                                        onClick = { onUpdateElement(activeSide, selectedElement.copy(tableConfig = TableEngine.addRow(tbl)), true) },
+                                        dense = true
+                                    )
+                                    VmChip(
+                                        label = stringResource(R.string.editor_table_del_row),
+                                        selected = false,
+                                        onClick = { onUpdateElement(activeSide, selectedElement.copy(tableConfig = TableEngine.removeRow(tbl)), true) },
+                                        dense = true
+                                    )
+                                    VmChip(
+                                        label = stringResource(R.string.editor_table_add_col),
+                                        selected = false,
+                                        onClick = { onUpdateElement(activeSide, selectedElement.copy(tableConfig = TableEngine.addCol(tbl)), true) },
+                                        dense = true
+                                    )
+                                    VmChip(
+                                        label = stringResource(R.string.editor_table_del_col),
+                                        selected = false,
+                                        onClick = { onUpdateElement(activeSide, selectedElement.copy(tableConfig = TableEngine.removeCol(tbl)), true) },
+                                        dense = true
+                                    )
+                                    VmChip(
+                                        label = stringResource(R.string.editor_table_header),
+                                        selected = tbl.headerRow,
+                                        onClick = { onUpdateElement(activeSide, selectedElement.copy(tableConfig = TableEngine.toggleHeaderRow(tbl)), true) },
+                                        dense = true
+                                    )
+                                    VmChip(
+                                        label = stringResource(if (tbl.borderEnabled) R.string.editor_style_border else R.string.editor_style_no_border),
+                                        selected = tbl.borderEnabled,
+                                        leadingIcon = Icons.Outlined.BorderStyle,
+                                        onClick = { onUpdateElement(activeSide, selectedElement.copy(tableConfig = TableEngine.toggleBorder(tbl)), true) },
+                                        dense = true
+                                    )
+                                    VmChip(
+                                        label = stringResource(R.string.editor_style_color),
+                                        selected = false,
+                                        leadingIcon = Icons.Outlined.Palette,
+                                        onClick = { styleColorTarget = "table_border" },
+                                        dense = true
+                                    )
+                                    VmChip(
+                                        label = stringResource(R.string.editor_table_fit_width),
+                                        selected = false,
+                                        leadingIcon = Icons.Outlined.SwapHoriz,
+                                        onClick = {
+                                            val fitted = TableEngine.fitToWidth(selectedElement, project?.setup?.widthMm ?: selectedElement.widthMm)
+                                            onUpdateElement(activeSide, fitted, true)
+                                        },
+                                        dense = true
+                                    )
+                                    VmChip(
+                                        label = stringResource(R.string.editor_table_edit_cells),
+                                        selected = false,
+                                        leadingIcon = Icons.Outlined.Edit,
+                                        onClick = { showTableCellsDialog = true },
+                                        dense = true
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(VmTokens.Space.xs))
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(VmTokens.Space.gap),
+                                    verticalArrangement = Arrangement.spacedBy(VmTokens.Space.gap)
+                                ) {
+                                    VmChip(
+                                        label = "R${tbl.selectedRow + 1}·C${tbl.selectedCol + 1}",
+                                        selected = true,
+                                        onClick = {
+                                            val nextC = (tbl.selectedCol + 1) % tbl.cols
+                                            val nextR = if (nextC == 0) (tbl.selectedRow + 1) % tbl.rows else tbl.selectedRow
+                                            onUpdateElement(activeSide, selectedElement.copy(tableConfig = TableEngine.selectCell(tbl, nextR, nextC)), true)
+                                        },
+                                        dense = true
+                                    )
+                                    VmChip(
+                                        label = stringResource(R.string.editor_table_merge_right),
+                                        selected = false,
+                                        onClick = { onUpdateElement(activeSide, selectedElement.copy(tableConfig = TableEngine.mergeRight(tbl)), true) },
+                                        dense = true
+                                    )
+                                    VmChip(
+                                        label = stringResource(R.string.editor_table_merge_down),
+                                        selected = false,
+                                        onClick = { onUpdateElement(activeSide, selectedElement.copy(tableConfig = TableEngine.mergeDown(tbl)), true) },
+                                        dense = true
+                                    )
+                                    VmChip(
+                                        label = stringResource(R.string.editor_table_split),
+                                        selected = false,
+                                        onClick = { onUpdateElement(activeSide, selectedElement.copy(tableConfig = TableEngine.splitSelected(tbl)), true) },
+                                        dense = true
+                                    )
+                                    VmChip(
+                                        label = stringResource(R.string.editor_table_row_h_dec),
+                                        selected = false,
+                                        onClick = { onUpdateElement(activeSide, selectedElement.copy(tableConfig = TableEngine.adjustRowWeight(tbl, -0.25f)), true) },
+                                        dense = true
+                                    )
+                                    VmChip(
+                                        label = stringResource(R.string.editor_table_row_h_inc),
+                                        selected = false,
+                                        onClick = { onUpdateElement(activeSide, selectedElement.copy(tableConfig = TableEngine.adjustRowWeight(tbl, 0.25f)), true) },
+                                        dense = true
+                                    )
+                                    VmChip(
+                                        label = stringResource(R.string.editor_table_col_w_dec),
+                                        selected = false,
+                                        onClick = { onUpdateElement(activeSide, selectedElement.copy(tableConfig = TableEngine.adjustColWeight(tbl, -0.25f)), true) },
+                                        dense = true
+                                    )
+                                    VmChip(
+                                        label = stringResource(R.string.editor_table_col_w_inc),
+                                        selected = false,
+                                        onClick = { onUpdateElement(activeSide, selectedElement.copy(tableConfig = TableEngine.adjustColWeight(tbl, 0.25f)), true) },
+                                        dense = true
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(VmTokens.Space.xs))
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(VmTokens.Space.xs),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    listOf(
+                                        Triple(HorizontalAlign.START, Icons.Outlined.FormatAlignLeft, R.string.editor_align_h_left),
+                                        Triple(HorizontalAlign.CENTER, Icons.Outlined.FormatAlignCenter, R.string.editor_align_h_center),
+                                        Triple(HorizontalAlign.END, Icons.Outlined.FormatAlignRight, R.string.editor_align_h_right)
+                                    ).forEach { (alignOpt, iconVec, descRes) ->
+                                        val sel = tbl.cellAlign == alignOpt
+                                        Surface(
+                                            shape = RoundedCornerShape(VmTokens.Radius.sm),
+                                            color = if (sel) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                            onClick = { onUpdateElement(activeSide, selectedElement.copy(tableConfig = TableEngine.setCellAlign(tbl, alignOpt)), true) }
                                         ) {
                                             Box(
                                                 modifier = Modifier.size(VmTokens.Size.denseChip),
@@ -1191,6 +1359,7 @@ fun EditorScreen(
         val currentHex = when (colorTargetKey) {
             "fill" -> colorEl.boxStyle.fillColorHex
             "border" -> colorEl.boxStyle.borderColorHex
+            "table_border" -> TableEngine.ensureTable(colorEl.tableConfig).borderColorHex
             else -> colorEl.textStyle.colorHex
         }
         BgColorPickerSheet(
@@ -1201,6 +1370,7 @@ fun EditorScreen(
                 val updated = when (colorTargetKey) {
                     "fill" -> colorEl.copy(boxStyle = colorEl.boxStyle.copy(fillEnabled = true, fillColorHex = hex))
                     "border" -> colorEl.copy(boxStyle = colorEl.boxStyle.copy(borderEnabled = true, borderColorHex = hex))
+                    "table_border" -> colorEl.copy(tableConfig = TableEngine.setBorderColor(colorEl.tableConfig, hex))
                     else -> colorEl.copy(textStyle = colorEl.textStyle.copy(colorHex = hex))
                 }
                 onUpdateElement(activeSide, updated, true)
@@ -1217,6 +1387,17 @@ fun EditorScreen(
                 inlineEditElement = null
                 onUpdateElement(activeSide, inlineTarget.copy(text = updatedText), true)
             }
+        )
+    }
+
+    if (showTableCellsDialog && selectedElement != null && selectedElement.type == ElementType.TABLE) {
+        VmTableCellsDialog(
+            initialTable = TableEngine.ensureTable(selectedElement.tableConfig),
+            onSave = { updatedTbl ->
+                showTableCellsDialog = false
+                onUpdateElement(activeSide, selectedElement.copy(tableConfig = updatedTbl), true)
+            },
+            onDismiss = { showTableCellsDialog = false }
         )
     }
 
@@ -1345,6 +1526,76 @@ private fun ElementPreviewBody(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = VmTokens.Space.xxs)
                 )
+            }
+            ElementType.TABLE -> {
+                val tbl = TableEngine.ensureTable(element.tableConfig)
+                val borderCol = parseVmHexColor(tbl.borderColorHex, cs.outline)
+                val headerBg = parseVmHexColor(tbl.headerBgHex, cs.surfaceContainerHighest)
+                val cellAlignCompose = when (tbl.cellAlign) {
+                    HorizontalAlign.START, HorizontalAlign.JUSTIFY -> TextAlign.Start
+                    HorizontalAlign.CENTER -> TextAlign.Center
+                    HorizontalAlign.END -> TextAlign.End
+                }
+                BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                    val totalW = tbl.colWeights.sum().coerceAtLeast(0.1f)
+                    val totalH = tbl.rowWeights.sum().coerceAtLeast(0.1f)
+                    var yAcc = 0f
+                    for (r in 0 until tbl.rows) {
+                        val rowFrac = tbl.rowWeights[r] / totalH
+                        val yDp = maxHeight * yAcc
+                        val isHdr = r == 0 && tbl.headerRow
+                        var xAcc = 0f
+                        for (c in 0 until tbl.cols) {
+                            val colFrac = tbl.colWeights[c] / totalW
+                            val xDp = maxWidth * xAcc
+                            if (!TableEngine.isCoveredBySpan(tbl, r, c)) {
+                                val sp = TableEngine.spanFor(tbl, r, c)
+                                val spanWFrac = (c until (c + sp.colSpan).coerceAtMost(tbl.cols))
+                                    .sumOf { (tbl.colWeights[it] / totalW).toDouble() }.toFloat()
+                                val spanHFrac = (r until (r + sp.rowSpan).coerceAtMost(tbl.rows))
+                                    .sumOf { (tbl.rowWeights[it] / totalH).toDouble() }.toFloat()
+                                val isActiveCell = isSelected && r == tbl.selectedRow && c == tbl.selectedCol
+                                val cellTxt = tbl.cells.getOrNull(r)?.getOrNull(c).orEmpty()
+                                Box(
+                                    modifier = Modifier
+                                        .offset(x = xDp, y = yDp)
+                                        .size(width = maxWidth * spanWFrac, height = maxHeight * spanHFrac)
+                                        .then(
+                                            when {
+                                                isActiveCell -> Modifier.background(cs.primary.copy(alpha = VmTokens.Alpha.iconBadge))
+                                                isHdr -> Modifier.background(headerBg)
+                                                else -> Modifier
+                                            }
+                                        )
+                                        .then(
+                                            if (isActiveCell) {
+                                                Modifier.border(VmTokens.Stroke.focus, cs.primary)
+                                            } else if (tbl.borderEnabled) {
+                                                Modifier.border(VmTokens.Stroke.hairline, borderCol)
+                                            } else {
+                                                Modifier
+                                            }
+                                        )
+                                        .padding(horizontal = VmTokens.Space.xxs),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = cellTxt,
+                                        color = textCol,
+                                        fontSize = (element.textStyle.fontSizePt * 0.72f).coerceAtLeast(5f).sp,
+                                        fontWeight = if (isHdr || element.textStyle.bold) FontWeight.Bold else FontWeight.Normal,
+                                        textAlign = cellAlignCompose,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                }
+                            }
+                            xAcc += colFrac
+                        }
+                        yAcc += rowFrac
+                    }
+                }
             }
             ElementType.QR_CODE -> {
                 Icon(

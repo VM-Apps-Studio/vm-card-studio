@@ -107,6 +107,37 @@ data class ConditionalStyleRule(
     val bold: Boolean? = null
 )
 
+
+@Serializable
+data class CellSpan(
+    val row: Int,
+    val col: Int,
+    val rowSpan: Int = 1,
+    val colSpan: Int = 1
+)
+
+@Serializable
+data class TableConfig(
+    val rows: Int = 4,
+    val cols: Int = 3,
+    val headerRow: Boolean = true,
+    val borderEnabled: Boolean = true,
+    val borderColorHex: String = "#14161A",
+    val headerBgHex: String = "#EEF0F4",
+    val cells: List<List<String>> = listOf(
+        listOf("Subject", "Max", "Obtained"),
+        listOf("Hindi", "100", "{{hindi}}"),
+        listOf("English", "100", "{{english}}"),
+        listOf("Math", "100", "{{math}}")
+    ),
+    val colWeights: List<Float> = listOf(2f, 1f, 1f),
+    val rowWeights: List<Float> = listOf(1f, 1f, 1f, 1f),
+    val cellAlign: HorizontalAlign = HorizontalAlign.CENTER,
+    val spans: List<CellSpan> = emptyList(),
+    val selectedRow: Int = 0,
+    val selectedCol: Int = 0
+)
+
 @Serializable
 data class CardElement(
     val id: String = UUID.randomUUID().toString(),
@@ -126,7 +157,8 @@ data class CardElement(
     val boxStyle: BoxStyleConfig = BoxStyleConfig(),
     val photoShape: PhotoShape = PhotoShape.ROUNDED,
     val fieldMeta: FieldMeta = FieldMeta(),
-    val conditionalRules: List<ConditionalStyleRule> = emptyList()
+    val conditionalRules: List<ConditionalStyleRule> = emptyList(),
+    val tableConfig: TableConfig? = null
 )
 
 @Serializable

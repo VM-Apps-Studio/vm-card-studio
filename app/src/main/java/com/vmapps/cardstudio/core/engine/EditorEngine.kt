@@ -7,6 +7,7 @@ import com.vmapps.cardstudio.core.data.ElementType
 import com.vmapps.cardstudio.core.data.FieldMeta
 import com.vmapps.cardstudio.core.data.FieldType
 import com.vmapps.cardstudio.core.data.PhotoShape
+import com.vmapps.cardstudio.core.data.TableConfig
 import com.vmapps.cardstudio.core.data.TextStyleConfig
 import java.util.UUID
 import kotlin.math.roundToInt
@@ -158,7 +159,8 @@ object EditorEngine {
                 widthMm = 50.0,
                 heightMm = 20.0,
                 zIndex = nextZ,
-                boxStyle = BoxStyleConfig(borderEnabled = true, borderWidthMm = 0.25, fillEnabled = true)
+                boxStyle = BoxStyleConfig(borderEnabled = true, borderWidthMm = 0.25, fillEnabled = true),
+                tableConfig = TableConfig()
             )
             ElementType.LINE -> CardElement(
                 name = displayName,
