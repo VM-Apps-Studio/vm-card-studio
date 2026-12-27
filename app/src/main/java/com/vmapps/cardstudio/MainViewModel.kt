@@ -203,6 +203,12 @@ class MainViewModel(
         saveProject(updated, pushUndo = true)
     }
 
+    fun updateBackgroundColor(side: PageSide, hexColor: String) {
+        val current = activeProject.value ?: return
+        val bg = current.backgroundFor(side).copy(solidColorHex = hexColor)
+        saveProject(current.withBackground(side, bg), pushUndo = true)
+    }
+
     fun updateElement(side: PageSide, element: CardElement, pushUndo: Boolean = true) {
         val current = activeProject.value ?: return
         val list = current.elementsFor(side).map { if (it.id == element.id) element else it }

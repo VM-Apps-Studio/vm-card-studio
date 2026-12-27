@@ -7,8 +7,12 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -40,9 +44,17 @@ import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.FileUpload
 import androidx.compose.material.icons.outlined.GridOn
+import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.ZoomIn
 import androidx.compose.material.icons.outlined.Layers
+import androidx.compose.material.icons.outlined.BorderStyle
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.FormatColorFill
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.LockOpen
+import androidx.compose.material.icons.outlined.RoundedCorner
 import androidx.compose.material.icons.outlined.QrCode2
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.ViewQuilt
 import androidx.compose.material3.Icon
@@ -61,6 +73,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -91,7 +104,6 @@ import com.vmapps.cardstudio.core.design.VmScreenScaffold
 import com.vmapps.cardstudio.core.design.VmSecondaryButton
 import com.vmapps.cardstudio.core.design.VmSectionCard
 import com.vmapps.cardstudio.core.design.VmSegmentedControl
-import com.vmapps.cardstudio.core.design.VmSlider
 import com.vmapps.cardstudio.core.design.VmStatusBanner
 import com.vmapps.cardstudio.core.design.VmTokens
 import com.vmapps.cardstudio.core.design.parseVmHexColor
@@ -101,7 +113,7 @@ import com.vmapps.cardstudio.core.engine.AlignEdge
 import com.vmapps.cardstudio.core.engine.EditorEngine
 import kotlin.math.roundToInt
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
 fun EditorScreen(
     project: CardProject?,
@@ -113,6 +125,7 @@ fun EditorScreen(
     loadBitmap: suspend (String, String?) -> Bitmap?,
     onSelectElement: (String?) -> Unit,
     onAddElement: (PageSide, ElementType, String) -> Unit,
+    onUpdateBackgroundColor: (PageSide, String) -> Unit,
     onUpdateElement: (PageSide, CardElement, Boolean) -> Unit,
     onMoveSelected: (PageSide, Double, Double, Double?) -> Unit,
     onAlignElement: (PageSide, String, AlignEdge) -> Unit,
@@ -131,6 +144,11 @@ fun EditorScreen(
     var selectedSide by remember { mutableStateOf(PageSide.FRONT) }
     var snapGridEnabled by remember { mutableStateOf(true) }
     var zoomFactor by remember { mutableFloatStateOf(1f) }
+    var panOffsetX by remember { mutableFloatStateOf(0f) }
+    var panOffsetY by remember { mutableFloatStateOf(0f) }
+    var showBgColorSheet by remember { mutableStateOf(false) }
+    var inlineEditElement by remember { mutableStateOf<CardElement?>(null) }
+    var styleColorTarget by remember { mutableStateOf<String?>(null) }
     var showAddSheet by remember { mutableStateOf(false) }
     var showLayersSheet by remember { mutableStateOf(false) }
     var showPropsSheet by remember { mutableStateOf(false) }
@@ -259,10 +277,28 @@ fun EditorScreen(
                     onClick = { if (selectedElement != null) showPropsSheet = true else showLayersSheet = true }
                 )
                 VmChip(
+                    label = stringResource(R.string.editor_bg_color),
+                    selected = false,
+                    leadingIcon = Icons.Outlined.Palette,
+                    onClick = { showBgColorSheet = true },
+                    dense = true
+                )
+                VmChip(
                     label = stringResource(R.string.editor_grid),
                     selected = snapGridEnabled,
                     leadingIcon = Icons.Outlined.GridOn,
                     onClick = { snapGridEnabled = !snapGridEnabled },
+                    dense = true
+                )
+                VmChip(
+                    label = stringResource(R.string.editor_zoom_reset, (zoomFactor * 100).roundToInt()),
+                    selected = zoomFactor != 1f,
+                    leadingIcon = Icons.Outlined.ZoomIn,
+                    onClick = {
+                        zoomFactor = 1f
+                        panOffsetX = 0f
+                        panOffsetY = 0f
+                    },
                     dense = true
                 )
             }
@@ -273,7 +309,26 @@ fun EditorScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(ratio)
-                        .graphicsLayer(scaleX = zoomFactor, scaleY = zoomFactor)
+                        .clip(RoundedCornerShape(VmTokens.Radius.sm))
+                        .pointerInput(Unit) {
+                            detectTransformGestures { _, pan, zoom, _ ->
+                                val newZoom = (zoomFactor * zoom).coerceIn(0.6f, 5.0f)
+                                zoomFactor = newZoom
+                                if (newZoom > 1.01f) {
+                                    panOffsetX += pan.x
+                                    panOffsetY += pan.y
+                                } else {
+                                    panOffsetX = 0f
+                                    panOffsetY = 0f
+                                }
+                            }
+                        }
+                        .graphicsLayer(
+                            scaleX = zoomFactor,
+                            scaleY = zoomFactor,
+                            translationX = panOffsetX,
+                            translationY = panOffsetY
+                        )
                 ) {
                     val density = LocalDensity.current
                     val canvasWidthPx = with(density) { maxWidth.toPx() }
@@ -308,10 +363,14 @@ fun EditorScreen(
                                         .alpha(bgConfig.opacity.coerceIn(0f, 1f))
                                 )
                             } else {
+                                val solidBg = parseVmHexColor(
+                                    bgConfig?.solidColorHex.orEmpty(),
+                                    MaterialTheme.colorScheme.surfaceContainerLowest
+                                )
                                 Box(
                                     modifier = Modifier
                                         .fillMaxSize()
-                                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                                        .background(solidBg)
                                 )
                             }
 
@@ -358,11 +417,39 @@ fun EditorScreen(
 
                                 var dragAccumX by remember(el.id) { mutableFloatStateOf(0f) }
                                 var dragAccumY by remember(el.id) { mutableFloatStateOf(0f) }
+                                var resizeLeftPx by remember(el.id) { mutableFloatStateOf(0f) }
+                                var resizeRightPx by remember(el.id) { mutableFloatStateOf(0f) }
+                                var resizeBottomPx by remember(el.id) { mutableFloatStateOf(0f) }
+
+                                val isTextEl = el.type in setOf(
+                                    ElementType.STATIC_TEXT,
+                                    ElementType.DYNAMIC_FIELD,
+                                    ElementType.LABEL_VALUE,
+                                    ElementType.AUTO_SERIAL,
+                                    ElementType.ISSUE_DATE
+                                )
+                                val minBoxPxX = (6.0 * pxPerMmX).toFloat()
+                                val minBoxPxY = (4.0 * pxPerMmY).toFloat()
+                                val baseWPx = (el.widthMm * pxPerMmX).toFloat()
+                                val baseHPx = (el.heightMm * pxPerMmY).toFloat()
+                                val liveWPx = (baseWPx + resizeRightPx - resizeLeftPx).coerceAtLeast(minBoxPxX)
+                                val liveHPx = (baseHPx + resizeBottomPx).coerceAtLeast(minBoxPxY)
+                                val liveWidthDp = with(density) { liveWPx.toDp() }
+                                val liveHeightDp = with(density) { liveHPx.toDp() }
+                                val liveScale = if (baseWPx > 0f && resizeBottomPx != 0f) (liveWPx / baseWPx).coerceIn(0.4f, 4.0f) else 1f
+                                val previewEl = if (liveScale != 1f) {
+                                    el.copy(textStyle = el.textStyle.copy(fontSizePt = (el.textStyle.fontSizePt * liveScale).coerceIn(4f, 96f)))
+                                } else el
 
                                 Box(
                                     modifier = Modifier
-                                        .offset { IntOffset(leftPx, topPx) }
-                                        .size(width = widthDp, height = heightDp)
+                                        .offset {
+                                            IntOffset(
+                                                (leftPx + dragAccumX + resizeLeftPx).roundToInt(),
+                                                (topPx + dragAccumY).roundToInt()
+                                            )
+                                        }
+                                        .size(width = liveWidthDp, height = liveHeightDp)
                                         .graphicsLayer(rotationZ = el.rotationDeg)
                                         .pointerInput(el.id, el.locked, snapGridEnabled) {
                                             detectDragGestures(
@@ -396,48 +483,134 @@ fun EditorScreen(
                                                 }
                                             }
                                         }
-                                        .clickable { onSelectElement(el.id) }
+                                        .combinedClickable(
+                                            onClick = { onSelectElement(el.id) },
+                                            onDoubleClick = {
+                                                onSelectElement(el.id)
+                                                if (isTextEl) inlineEditElement = el
+                                            }
+                                        )
                                 ) {
                                     ElementPreviewBody(
-                                        element = el,
+                                        element = previewEl,
                                         isSelected = isSelected
                                     )
+
+                                    if (isSelected && !el.locked) {
+                                        // Right side handle: resize width ONLY (keeps font size intact)
+                                        Box(
+                                            modifier = Modifier
+                                                .align(Alignment.CenterEnd)
+                                                .offset { IntOffset(with(density) { VmTokens.Space.xs.roundToPx() }, 0) }
+                                                .size(VmTokens.Size.iconSm)
+                                                .clip(CircleShape)
+                                                .background(MaterialTheme.colorScheme.primary)
+                                                .border(VmTokens.Stroke.hairline, MaterialTheme.colorScheme.surfaceContainerLowest, CircleShape)
+                                                .pointerInput(el.id) {
+                                                    detectDragGestures(
+                                                        onDragEnd = {
+                                                            val newW = (el.widthMm + resizeRightPx / pxPerMmX).coerceAtLeast(6.0)
+                                                            onUpdateElement(activeSide, el.copy(widthMm = newW), true)
+                                                            resizeRightPx = 0f
+                                                        }
+                                                    ) { change, dragAmount ->
+                                                        change.consume()
+                                                        resizeRightPx += dragAmount.x
+                                                    }
+                                                }
+                                        )
+
+                                        // Left side handle: resize width ONLY from left edge
+                                        Box(
+                                            modifier = Modifier
+                                                .align(Alignment.CenterStart)
+                                                .offset { IntOffset(-with(density) { VmTokens.Space.xs.roundToPx() }, 0) }
+                                                .size(VmTokens.Size.iconSm)
+                                                .clip(CircleShape)
+                                                .background(MaterialTheme.colorScheme.primary)
+                                                .border(VmTokens.Stroke.hairline, MaterialTheme.colorScheme.surfaceContainerLowest, CircleShape)
+                                                .pointerInput(el.id) {
+                                                    detectDragGestures(
+                                                        onDragEnd = {
+                                                            val dxMm = resizeLeftPx / pxPerMmX
+                                                            val newW = (el.widthMm - dxMm).coerceAtLeast(6.0)
+                                                            val appliedDx = el.widthMm - newW
+                                                            onUpdateElement(activeSide, el.copy(xMm = el.xMm + appliedDx, widthMm = newW), true)
+                                                            resizeLeftPx = 0f
+                                                        }
+                                                    ) { change, dragAmount ->
+                                                        change.consume()
+                                                        resizeLeftPx += dragAmount.x
+                                                    }
+                                                }
+                                        )
+
+                                        // Bottom-right corner handle: scale box + font size proportionally!
+                                        Box(
+                                            modifier = Modifier
+                                                .align(Alignment.BottomEnd)
+                                                .offset {
+                                                    val shift = with(density) { VmTokens.Space.xs.roundToPx() }
+                                                    IntOffset(shift, shift)
+                                                }
+                                                .size(VmTokens.Size.iconMd)
+                                                .clip(RoundedCornerShape(VmTokens.Space.xxs))
+                                                .background(MaterialTheme.colorScheme.primary)
+                                                .border(VmTokens.Stroke.hairline, MaterialTheme.colorScheme.surfaceContainerLowest, RoundedCornerShape(VmTokens.Space.xxs))
+                                                .pointerInput(el.id) {
+                                                    detectDragGestures(
+                                                        onDragEnd = {
+                                                            val newW = (el.widthMm + resizeRightPx / pxPerMmX).coerceAtLeast(6.0)
+                                                            val newH = (el.heightMm + resizeBottomPx / pxPerMmY).coerceAtLeast(4.0)
+                                                            val ratioScale = (newW / el.widthMm).toFloat().coerceIn(0.4f, 4.0f)
+                                                            val newPt = (el.textStyle.fontSizePt * ratioScale).coerceIn(4f, 96f)
+                                                            onUpdateElement(
+                                                                activeSide,
+                                                                el.copy(
+                                                                    widthMm = newW,
+                                                                    heightMm = newH,
+                                                                    textStyle = el.textStyle.copy(fontSizePt = newPt)
+                                                                ),
+                                                                true
+                                                            )
+                                                            resizeRightPx = 0f
+                                                            resizeBottomPx = 0f
+                                                        }
+                                                    ) { change, dragAmount ->
+                                                        change.consume()
+                                                        resizeRightPx += dragAmount.x
+                                                        resizeBottomPx += dragAmount.y
+                                                    }
+                                                }
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
                 }
 
-                // Zoom control
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = stringResource(R.string.editor_zoom_label, (zoomFactor * 100).roundToInt()),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(modifier = Modifier.width(VmTokens.Space.md))
-                    VmSlider(
-                        value = zoomFactor,
-                        onValueChange = { zoomFactor = it },
-                        valueRange = 0.7f..1.4f,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
+
             }
 
             // Locked warning or Nudge pad for selected element
             if (selectedElement != null) {
                 if (selectedElement.locked) {
-                    VmStatusBanner(
-                        icon = Icons.Outlined.Lock,
-                        message = stringResource(R.string.editor_locked_notice),
-                        containerColor = vmWarningContainerColor(),
-                        contentColor = vmWarningColor()
-                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(VmTokens.Space.xs)) {
+                        VmStatusBanner(
+                            icon = Icons.Outlined.Lock,
+                            message = stringResource(R.string.editor_locked_notice),
+                            containerColor = vmWarningContainerColor(),
+                            contentColor = vmWarningColor()
+                        )
+                        VmChip(
+                            label = stringResource(R.string.editor_style_unlock),
+                            selected = true,
+                            leadingIcon = Icons.Outlined.LockOpen,
+                            onClick = { onUpdateElement(activeSide, selectedElement.copy(locked = false), true) },
+                            dense = true
+                        )
+                    }
                 } else {
                     VmSectionCard {
                         Row(
@@ -455,6 +628,18 @@ fun EditorScreen(
                             )
                             val snap = if (snapGridEnabled) EditorEngine.DEFAULT_GRID_MM else null
                             Row(verticalAlignment = Alignment.CenterVertically) {
+                                if (selectedElement.type in setOf(
+                                        ElementType.STATIC_TEXT,
+                                        ElementType.DYNAMIC_FIELD,
+                                        ElementType.LABEL_VALUE,
+                                        ElementType.AUTO_SERIAL,
+                                        ElementType.ISSUE_DATE
+                                    )
+                                ) {
+                                    VmIconButton(Icons.Outlined.Edit, stringResource(R.string.editor_edit_text), {
+                                        inlineEditElement = selectedElement
+                                    })
+                                }
                                 VmIconButton(Icons.Outlined.ArrowBack, stringResource(R.string.editor_align_left), {
                                     onMoveSelected(activeSide, -1.0, 0.0, snap)
                                 })
@@ -468,6 +653,98 @@ fun EditorScreen(
                                     onMoveSelected(activeSide, 1.0, 0.0, snap)
                                 })
                             }
+                        }
+                        Spacer(modifier = Modifier.height(VmTokens.Space.xs))
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(VmTokens.Space.gap),
+                            verticalArrangement = Arrangement.spacedBy(VmTokens.Space.gap)
+                        ) {
+                            VmChip(
+                                label = stringResource(if (selectedElement.boxStyle.fillEnabled) R.string.editor_style_fill else R.string.editor_style_no_fill),
+                                selected = selectedElement.boxStyle.fillEnabled,
+                                leadingIcon = Icons.Outlined.FormatColorFill,
+                                onClick = {
+                                    onUpdateElement(
+                                        activeSide,
+                                        selectedElement.copy(boxStyle = selectedElement.boxStyle.copy(fillEnabled = !selectedElement.boxStyle.fillEnabled)),
+                                        true
+                                    )
+                                },
+                                dense = true
+                            )
+                            VmChip(
+                                label = stringResource(if (selectedElement.boxStyle.borderEnabled) R.string.editor_style_border else R.string.editor_style_no_border),
+                                selected = selectedElement.boxStyle.borderEnabled,
+                                leadingIcon = Icons.Outlined.BorderStyle,
+                                onClick = {
+                                    onUpdateElement(
+                                        activeSide,
+                                        selectedElement.copy(boxStyle = selectedElement.boxStyle.copy(borderEnabled = !selectedElement.boxStyle.borderEnabled)),
+                                        true
+                                    )
+                                },
+                                dense = true
+                            )
+                            val curR = selectedElement.boxStyle.radiusMm
+                            VmChip(
+                                label = stringResource(R.string.editor_style_radius, curR.roundToInt()),
+                                selected = curR > 0.0,
+                                leadingIcon = Icons.Outlined.RoundedCorner,
+                                onClick = {
+                                    val nextR = when {
+                                        curR < 1.0 -> 2.0
+                                        curR < 4.0 -> 5.0
+                                        else -> 0.0
+                                    }
+                                    onUpdateElement(
+                                        activeSide,
+                                        selectedElement.copy(boxStyle = selectedElement.boxStyle.copy(radiusMm = nextR)),
+                                        true
+                                    )
+                                },
+                                dense = true
+                            )
+                            VmChip(
+                                label = stringResource(R.string.editor_style_target_text),
+                                selected = false,
+                                leadingIcon = Icons.Outlined.Palette,
+                                onClick = { styleColorTarget = "text" },
+                                dense = true
+                            )
+                            if (selectedElement.boxStyle.fillEnabled) {
+                                VmChip(
+                                    label = stringResource(R.string.editor_style_target_fill),
+                                    selected = false,
+                                    leadingIcon = Icons.Outlined.Palette,
+                                    onClick = { styleColorTarget = "fill" },
+                                    dense = true
+                                )
+                            }
+                            if (selectedElement.boxStyle.borderEnabled) {
+                                VmChip(
+                                    label = stringResource(R.string.editor_style_target_border),
+                                    selected = false,
+                                    leadingIcon = Icons.Outlined.Palette,
+                                    onClick = { styleColorTarget = "border" },
+                                    dense = true
+                                )
+                            }
+                            VmChip(
+                                label = stringResource(if (selectedElement.locked) R.string.editor_style_unlock else R.string.editor_prop_lock),
+                                selected = selectedElement.locked,
+                                leadingIcon = if (selectedElement.locked) Icons.Outlined.Lock else Icons.Outlined.LockOpen,
+                                onClick = {
+                                    onUpdateElement(activeSide, selectedElement.copy(locked = !selectedElement.locked), true)
+                                },
+                                dense = true
+                            )
+                            VmChip(
+                                label = stringResource(R.string.action_delete),
+                                selected = false,
+                                leadingIcon = Icons.Outlined.Delete,
+                                onClick = { onDeleteElement(activeSide, selectedElement.id) },
+                                dense = true
+                            )
                         }
                     }
                 }
@@ -494,6 +771,52 @@ fun EditorScreen(
 
             Spacer(modifier = Modifier.height(VmTokens.Space.md))
         }
+    }
+
+    val colorTargetKey = styleColorTarget
+    val colorEl = project?.elementsFor(activeSide)?.firstOrNull { it.id == selectedElementId }
+    if (colorTargetKey != null && colorEl != null) {
+        val currentHex = when (colorTargetKey) {
+            "fill" -> colorEl.boxStyle.fillColorHex
+            "border" -> colorEl.boxStyle.borderColorHex
+            else -> colorEl.textStyle.colorHex
+        }
+        BgColorPickerSheet(
+            currentHex = currentHex,
+            onDismiss = { styleColorTarget = null },
+            onApply = { hex ->
+                styleColorTarget = null
+                val updated = when (colorTargetKey) {
+                    "fill" -> colorEl.copy(boxStyle = colorEl.boxStyle.copy(fillEnabled = true, fillColorHex = hex))
+                    "border" -> colorEl.copy(boxStyle = colorEl.boxStyle.copy(borderEnabled = true, borderColorHex = hex))
+                    else -> colorEl.copy(textStyle = colorEl.textStyle.copy(colorHex = hex))
+                }
+                onUpdateElement(activeSide, updated, true)
+            }
+        )
+    }
+
+    val inlineTarget = inlineEditElement
+    if (inlineTarget != null) {
+        EditorInlineTextSheet(
+            element = inlineTarget,
+            onDismiss = { inlineEditElement = null },
+            onSave = { updatedText ->
+                inlineEditElement = null
+                onUpdateElement(activeSide, inlineTarget.copy(text = updatedText), true)
+            }
+        )
+    }
+
+    if (showBgColorSheet && project != null && bgConfig != null) {
+        BgColorPickerSheet(
+            currentHex = bgConfig.solidColorHex,
+            onDismiss = { showBgColorSheet = false },
+            onApply = { hex ->
+                showBgColorSheet = false
+                onUpdateBackgroundColor(activeSide, hex)
+            }
+        )
     }
 
     if (showAddSheet && project != null) {
@@ -562,7 +885,11 @@ private fun ElementPreviewBody(
             PhotoShape.ROUNDED -> RoundedCornerShape(VmTokens.Radius.sm)
             PhotoShape.RECTANGLE -> RoundedCornerShape(VmTokens.Space.xxs - VmTokens.Space.xxs)
         }
-        else -> RoundedCornerShape(VmTokens.Radius.sm)
+        else -> when {
+            element.boxStyle.radiusMm >= 4.0 -> RoundedCornerShape(VmTokens.Radius.lg)
+            element.boxStyle.radiusMm >= 1.5 -> RoundedCornerShape(VmTokens.Radius.sm)
+            else -> RoundedCornerShape(VmTokens.Space.xxs - VmTokens.Space.xxs)
+        }
     }
     val outlineColor = if (isSelected) cs.primary else cs.outlineVariant
 
@@ -634,10 +961,23 @@ private fun ElementPreviewBody(
 
         if (isSelected || element.boxStyle.borderEnabled) {
             Canvas(modifier = Modifier.fillMaxSize()) {
-                drawRect(
-                    color = outlineColor,
-                    style = Stroke(width = if (isSelected) 3f else 1.5f)
-                )
+                val crPx = when {
+                    element.boxStyle.radiusMm >= 4.0 -> VmTokens.Radius.lg.toPx()
+                    element.boxStyle.radiusMm >= 1.5 -> VmTokens.Radius.sm.toPx()
+                    else -> 0f
+                }
+                if (crPx > 0f) {
+                    drawRoundRect(
+                        color = outlineColor,
+                        cornerRadius = CornerRadius(crPx, crPx),
+                        style = Stroke(width = if (isSelected) 3f else 1.5f)
+                    )
+                } else {
+                    drawRect(
+                        color = outlineColor,
+                        style = Stroke(width = if (isSelected) 3f else 1.5f)
+                    )
+                }
             }
         }
 

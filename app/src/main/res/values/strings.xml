@@ -123,7 +123,6 @@
     <string name="editor_redo">Redo</string>
     <string name="editor_grid">Snap grid</string>
     <string name="editor_nudge_label">Nudge (1 mm)</string>
-    <string name="editor_zoom_label">Zoom: %1$d%%</string>
     <string name="editor_locked_notice">Element is locked — unlock in Properties or Layers to move.</string>
     <string name="editor_add_sheet_title">Add Element</string>
     <string name="editor_layers_sheet_title">Layers</string>
@@ -316,4 +315,24 @@
     <string name="update_downloading_pct">Downloaded %1$d%%</string>
     <string name="update_up_to_date">You are already on the latest version.</string>
     <string name="update_error_msg">Could not check or download update: %1$s</string>
+    <!-- Editor Phase A (v0.9.0) -->
+    <string name="editor_bg_color">BG Color</string>
+    <string name="editor_bg_color_title">Background Color</string>
+    <string name="editor_bg_color_sub">Solid color shown when no background image is used</string>
+    <string name="editor_bg_hex_label">Custom Hex (#RRGGBB)</string>
+    <string name="editor_zoom_reset">Reset %1$d%%</string>
+    <!-- Editor Phase B (v0.10.0) -->
+    <string name="editor_edit_text">Edit Text</string>
+    <string name="editor_inline_text_title">Edit Text</string>
+    <string name="editor_inline_text_hint">Double-tap any text box to open the keyboard directly</string>
+    <!-- Editor Phase C (v0.11.0) -->
+    <string name="editor_style_fill">Fill</string>
+    <string name="editor_style_no_fill">No Fill</string>
+    <string name="editor_style_border">Border</string>
+    <string name="editor_style_no_border">No Border</string>
+    <string name="editor_style_radius">Corner %1$d mm</string>
+    <string name="editor_style_target_text">Text Color</string>
+    <string name="editor_style_target_fill">Fill Color</string>
+    <string name="editor_style_target_border">Border Color</string>
+    <string name="editor_style_unlock">Unlock</string>
 </resources>

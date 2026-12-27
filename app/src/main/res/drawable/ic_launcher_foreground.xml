@@ -3,22 +3,26 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path
-        android:fillColor="#1A7A43"
-        android:pathData="M24,0 L84,0 A24,24 0 0,1 108,24 L108,84 A24,24 0 0,1 84,108 L24,108 A24,24 0 0,1 0,84 L0,24 A24,24 0 0,1 24,0 Z" />
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M24,33 L84,33 A5,5 0 0,1 89,38 L89,70 A5,5 0 0,1 84,75 L24,75 A5,5 0 0,1 19,70 L19,38 A5,5 0 0,1 24,33 Z" />
-    <path
-        android:fillColor="#DDF5E6"
-        android:pathData="M26,41 L42,41 A2,2 0 0,1 44,43 L44,61 A2,2 0 0,1 42,63 L26,63 A2,2 0 0,1 24,61 L24,43 A2,2 0 0,1 26,41 Z" />
-    <path
-        android:fillColor="#1A7A43"
-        android:pathData="M51,43 L79,43 A2,2 0 0,1 79,47 L51,47 A2,2 0 0,1 51,43 Z" />
-    <path
-        android:fillColor="#5D636E"
-        android:pathData="M51,51 L73,51 A2,2 0 0,1 73,55 L51,55 A2,2 0 0,1 51,51 Z" />
-    <path
-        android:fillColor="#9AA0AA"
-        android:pathData="M51,59 L66,59 A2,2 0 0,1 66,63 L51,63 A2,2 0 0,1 51,59 Z" />
+    <!-- Centered card glyph inside the 66dp adaptive-icon safe zone -->
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.78"
+        android:scaleY="0.78">
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M24,33 L84,33 A5,5 0 0,1 89,38 L89,70 A5,5 0 0,1 84,75 L24,75 A5,5 0 0,1 19,70 L19,38 A5,5 0 0,1 24,33 Z" />
+        <path
+            android:fillColor="#DDF5E6"
+            android:pathData="M26,41 L42,41 A2,2 0 0,1 44,43 L44,61 A2,2 0 0,1 42,63 L26,63 A2,2 0 0,1 24,61 L24,43 A2,2 0 0,1 26,41 Z" />
+        <path
+            android:fillColor="#1A7A43"
+            android:pathData="M51,43 L79,43 A2,2 0 0,1 79,47 L51,47 A2,2 0 0,1 51,43 Z" />
+        <path
+            android:fillColor="#5D636E"
+            android:pathData="M51,51 L73,51 A2,2 0 0,1 73,55 L51,55 A2,2 0 0,1 51,51 Z" />
+        <path
+            android:fillColor="#9AA0AA"
+            android:pathData="M51,59 L66,59 A2,2 0 0,1 66,63 L51,63 A2,2 0 0,1 51,59 Z" />
+    </group>
 </vector>

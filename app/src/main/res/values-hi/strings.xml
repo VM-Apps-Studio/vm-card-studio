@@ -123,7 +123,6 @@
     <string name="editor_redo">आगे (Redo)</string>
     <string name="editor_grid">स्नैप ग्रिड</string>
     <string name="editor_nudge_label">खिसकाएँ (1 mm)</string>
-    <string name="editor_zoom_label">ज़ूम: %1$d%%</string>
     <string name="editor_locked_notice">यह एलिमेंट लॉक है — हिलाने के लिए Properties या Layers से अनलॉक करें।</string>
     <string name="editor_add_sheet_title">एलिमेंट जोड़ें</string>
     <string name="editor_layers_sheet_title">लेयर्स</string>
@@ -316,4 +315,24 @@
     <string name="update_downloading_pct">%1$d%% डाउनलोड पूरा</string>
     <string name="update_up_to_date">आप पहले से ही नवीनतम वर्ज़न पर हैं।</string>
     <string name="update_error_msg">अपडेट जाँचने या डाउनलोड करने में त्रुटि: %1$s</string>
+    <!-- Editor Phase A (v0.9.0) -->
+    <string name="editor_bg_color">बैकग्राउंड रंग</string>
+    <string name="editor_bg_color_title">बैकग्राउंड रंग चुनें</string>
+    <string name="editor_bg_color_sub">इमेज न होने पर कार्ड पर दिखने वाला प्लेन रंग</string>
+    <string name="editor_bg_hex_label">कस्टम रंग कोड (#RRGGBB)</string>
+    <string name="editor_zoom_reset">रीसेट %1$d%%</string>
+    <!-- Editor Phase B (v0.10.0) -->
+    <string name="editor_edit_text">टेक्स्ट लिखें</string>
+    <string name="editor_inline_text_title">टेक्स्ट बदलें</string>
+    <string name="editor_inline_text_hint">किसी भी टेक्स्ट बॉक्स पर डबल-टैप करके सीधे कीबोर्ड खोलें</string>
+    <!-- Editor Phase C (v0.11.0) -->
+    <string name="editor_style_fill">फ़िल चालू</string>
+    <string name="editor_style_no_fill">नो फ़िल</string>
+    <string name="editor_style_border">बॉर्डर चालू</string>
+    <string name="editor_style_no_border">नो बॉर्डर</string>
+    <string name="editor_style_radius">कॉर्नर %1$d mm</string>
+    <string name="editor_style_target_text">टेक्स्ट रंग</string>
+    <string name="editor_style_target_fill">फ़िल रंग</string>
+    <string name="editor_style_target_border">बॉर्डर रंग</string>
+    <string name="editor_style_unlock">अनलॉक करें</string>
 </resources>

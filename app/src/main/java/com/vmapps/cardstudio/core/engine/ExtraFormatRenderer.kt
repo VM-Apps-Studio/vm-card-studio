@@ -24,16 +24,17 @@ object ExtraFormatRenderer {
         val bleed = project.setup.bleedMm
         val sorted = EditorEngine.sortedForRender(project.elementsFor(side))
 
+        val bgHex = esc(project.backgroundFor(side).solidColorHex.ifBlank { "#FFFFFF" })
         val body = buildString {
-            appendLine("""<rect x="0" y="0" width="$w" height="$h" fill="#FFFFFF"/>""")
+            appendLine("""<rect x="0" y="0" width="$w" height="$h" fill="$bgHex"/>""")
             sorted.forEach { el ->
                 val x = bleed + el.xMm
                 val y = bleed + el.yMm
                 if (el.boxStyle.fillEnabled) {
-                    appendLine("""<rect x="$x" y="$y" width="${el.widthMm}" height="${el.heightMm}" fill="${esc(el.boxStyle.fillColorHex)}" fill-opacity="${el.boxStyle.opacity}"/>""")
+                    appendLine("""<rect x="$x" y="$y" width="${el.widthMm}" height="${el.heightMm}" rx="${el.boxStyle.radiusMm}" ry="${el.boxStyle.radiusMm}" fill="${esc(el.boxStyle.fillColorHex)}" fill-opacity="${el.boxStyle.opacity}"/>""")
                 }
                 if (el.boxStyle.borderEnabled) {
-                    appendLine("""<rect x="$x" y="$y" width="${el.widthMm}" height="${el.heightMm}" fill="none" stroke="${esc(el.boxStyle.borderColorHex)}" stroke-width="${el.boxStyle.borderWidthMm}"/>""")
+                    appendLine("""<rect x="$x" y="$y" width="${el.widthMm}" height="${el.heightMm}" rx="${el.boxStyle.radiusMm}" ry="${el.boxStyle.radiusMm}" fill="none" stroke="${esc(el.boxStyle.borderColorHex)}" stroke-width="${el.boxStyle.borderWidthMm}"/>""")
                 }
                 if (isTextElement(el.type)) {
                     val content = resolveText(el, record)
@@ -78,6 +79,7 @@ $body</svg>"""
             val top = bleed + el.yMm
             val fillCss = if (el.boxStyle.fillEnabled) "background:${esc(el.boxStyle.fillColorHex)};" else ""
             val borderCss = if (el.boxStyle.borderEnabled) "border:${el.boxStyle.borderWidthMm}mm solid ${esc(el.boxStyle.borderColorHex)};" else ""
+            val radiusCss = if (el.boxStyle.radiusMm > 0.0) "border-radius:${el.boxStyle.radiusMm}mm;" else ""
             val align = when (el.textStyle.horizontalAlign) {
                 HorizontalAlign.START -> "left"
                 HorizontalAlign.CENTER -> "center"
@@ -87,7 +89,7 @@ $body</svg>"""
             val fw = if (el.textStyle.bold) "700" else "400"
             val fs = if (el.textStyle.italic) "italic" else "normal"
             val deco = if (el.textStyle.underline) "underline" else "none"
-            """  <div style="position:absolute;left:${left}mm;top:${top}mm;width:${el.widthMm}mm;height:${el.heightMm}mm;color:${esc(el.textStyle.colorHex)};font-size:${el.textStyle.fontSizePt}pt;font-weight:$fw;font-style:$fs;text-decoration:$deco;text-align:$align;box-sizing:border-box;$fillCss$borderCss">$textHtml</div>"""
+            """  <div style="position:absolute;left:${left}mm;top:${top}mm;width:${el.widthMm}mm;height:${el.heightMm}mm;color:${esc(el.textStyle.colorHex)};font-size:${el.textStyle.fontSizePt}pt;font-weight:$fw;font-style:$fs;text-decoration:$deco;text-align:$align;box-sizing:border-box;$fillCss$borderCss$radiusCss">$textHtml</div>"""
         }
 
         return """<!DOCTYPE html>
@@ -98,7 +100,7 @@ $body</svg>"""
 <style>
 @page { size: ${w}mm ${h}mm; margin: 0; }
 body { margin: 0; padding: 0; font-family: sans-serif; }
-.card { position: relative; width: ${w}mm; height: ${h}mm; background: #FFFFFF; overflow: hidden; }
+.card { position: relative; width: ${w}mm; height: ${h}mm; background: ${esc(project.backgroundFor(side).solidColorHex.ifBlank { "#FFFFFF" })}; overflow: hidden; }
 </style>
 </head>
 <body>

@@ -40,7 +40,8 @@ data class BackgroundConfig(
     val heightPx: Int = 0,
     val fitMode: BackgroundFitMode = BackgroundFitMode.FILL,
     val opacity: Float = 1f,
-    val locked: Boolean = true
+    val locked: Boolean = true,
+    val solidColorHex: String = "#FFFFFF"
 ) {
     val hasImage: Boolean get() = !localFileName.isNullOrBlank() && widthPx > 0 && heightPx > 0
 }

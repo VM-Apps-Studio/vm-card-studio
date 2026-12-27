@@ -281,7 +281,8 @@ class CardExportRenderer(private val context: Context) {
         val setup = project.setup
         canvas.save()
         canvas.clipRect(dest)
-        canvas.drawColor(Color.WHITE)
+        val bgSolidColor = safeColor(project.backgroundFor(side).solidColorHex, Color.WHITE)
+        canvas.drawPaint(Paint().apply { color = bgSolidColor })
 
         if (bgBitmap != null) {
             val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
@@ -299,7 +300,7 @@ class CardExportRenderer(private val context: Context) {
             val right = left + (el.widthMm * scaleX).toFloat()
             val bottom = top + (el.heightMm * scaleY).toFloat()
             val elRect = RectF(left, top, right, bottom)
-            drawElement(canvas, el, elRect, project.id, record, scaleY)
+            drawElement(canvas, el, elRect, project.id, record, scaleX, scaleY)
         }
 
         canvas.restore()
@@ -311,22 +312,24 @@ class CardExportRenderer(private val context: Context) {
         rect: RectF,
         projectId: String,
         record: CardRecord,
+        scaleX: Float,
         scaleY: Float
     ) {
+        val cornerPx = (el.boxStyle.radiusMm * scaleX).toFloat().coerceAtLeast(0f)
         if (el.boxStyle.fillEnabled) {
             val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = safeColor(el.boxStyle.fillColorHex, Color.LTGRAY)
                 alpha = (el.boxStyle.opacity.coerceIn(0f, 1f) * 255).toInt()
             }
-            canvas.drawRect(rect, p)
+            if (cornerPx > 0f) canvas.drawRoundRect(rect, cornerPx, cornerPx, p) else canvas.drawRect(rect, p)
         }
         if (el.boxStyle.borderEnabled) {
             val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = safeColor(el.boxStyle.borderColorHex, Color.BLACK)
                 style = Paint.Style.STROKE
-                strokeWidth = 1f
+                strokeWidth = (el.boxStyle.borderWidthMm * scaleX).toFloat().coerceAtLeast(1f)
             }
-            canvas.drawRect(rect, p)
+            if (cornerPx > 0f) canvas.drawRoundRect(rect, cornerPx, cornerPx, p) else canvas.drawRect(rect, p)
         }
 
         when (el.type) {

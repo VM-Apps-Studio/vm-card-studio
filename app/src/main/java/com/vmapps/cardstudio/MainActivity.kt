@@ -1,10 +1,12 @@
 package com.vmapps.cardstudio
 
+import android.content.ContextWrapper
+import android.content.res.Configuration
+import android.content.res.Resources
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -26,6 +28,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,8 +37,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
@@ -53,6 +57,7 @@ import com.vmapps.cardstudio.features.settings.SettingsScreen
 import com.vmapps.cardstudio.features.settings.VmUpdateDialog
 import com.vmapps.cardstudio.features.setup.DocumentSetupScreen
 import kotlinx.coroutines.launch
+import java.util.Locale
 
 private enum class AppDestination(
     val route: String,
@@ -89,20 +94,15 @@ class MainActivity : AppCompatActivity() {
             val vm: MainViewModel = viewModel(factory = factory)
             val prefs by vm.preferences.collectAsStateWithLifecycle()
 
-            LaunchedEffect(prefs.languageCode) {
-                val targetLocales = LocaleListCompat.forLanguageTags(prefs.languageCode)
-                if (AppCompatDelegate.getApplicationLocales() != targetLocales) {
-                    AppCompatDelegate.setApplicationLocales(targetLocales)
+            LocalizedAppContent(languageCode = prefs.languageCode) {
+                VmCardStudioTheme(
+                    themeMode = VmThemeMode.fromKey(prefs.themeModeKey),
+                    accentKey = prefs.accentKey,
+                    amoledBlack = prefs.amoledBlack,
+                    dynamicColor = prefs.dynamicColor
+                ) {
+                    CardStudioRoot(vm = vm, updateManager = updateManager)
                 }
-            }
-
-            VmCardStudioTheme(
-                themeMode = VmThemeMode.fromKey(prefs.themeModeKey),
-                accentKey = prefs.accentKey,
-                amoledBlack = prefs.amoledBlack,
-                dynamicColor = prefs.dynamicColor
-            ) {
-                CardStudioRoot(vm = vm, updateManager = updateManager)
             }
         }
     }
@@ -264,6 +264,7 @@ private fun CardStudioRoot(
                         loadBitmap = vm::loadPreviewBitmap,
                         onSelectElement = vm::selectElement,
                         onAddElement = vm::addElement,
+                        onUpdateBackgroundColor = vm::updateBackgroundColor,
                         onUpdateElement = vm::updateElement,
                         onMoveSelected = vm::moveSelectedElement,
                         onAlignElement = vm::alignElement,
@@ -354,5 +355,36 @@ private fun CardStudioRoot(
             scope.launch { updateManager.downloadAndInstall(info) }
         },
         onDismiss = updateManager::dismiss
+    )
+}
+
+/**
+ * Applies language changes in-place inside Compose without recreating MainActivity,
+ * eliminating both cold-start and language-switch screen flashes.
+ */
+@Composable
+private fun LocalizedAppContent(
+    languageCode: String,
+    content: @Composable () -> Unit
+) {
+    val baseContext = LocalContext.current
+    val baseConfig = LocalConfiguration.current
+    val (localizedContext, localizedConfig) = remember(languageCode, baseContext, baseConfig) {
+        val locale = Locale.forLanguageTag(languageCode)
+        Locale.setDefault(locale)
+        val config = Configuration(baseConfig).apply {
+            setLocale(locale)
+            setLayoutDirection(locale)
+        }
+        val localizedRes: Resources = baseContext.createConfigurationContext(config).resources
+        val wrapped = object : ContextWrapper(baseContext) {
+            override fun getResources(): Resources = localizedRes
+        }
+        wrapped to config
+    }
+    CompositionLocalProvider(
+        LocalContext provides localizedContext,
+        LocalConfiguration provides localizedConfig,
+        content = content
     )
 }
