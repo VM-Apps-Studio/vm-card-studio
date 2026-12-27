@@ -224,7 +224,7 @@ fun VmCompactFieldValue(
             .fillMaxWidth()
             .height(VmTokens.Size.compactInput),
         shape = RoundedCornerShape(VmTokens.Radius.md),
-        color = vmInputContainerColor(),
+        color = vmElevatedControlColor(),
         border = border,
         shadowElevation = elevation
     ) {
