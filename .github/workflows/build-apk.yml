@@ -1,8 +1,6 @@
-name: Build APK
+name: Build APK (PR Check)
 
 on:
-  push:
-    branches: [ main ]
   pull_request:
     branches: [ main ]
   workflow_dispatch:
@@ -27,36 +25,14 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
 
-      - name: Decode release keystore (optional)
-        id: keystore
-        env:
-          VM_KEYSTORE_BASE64: ${{ secrets.VM_KEYSTORE_BASE64 }}
-        run: |
-          if [ -n "$VM_KEYSTORE_BASE64" ]; then
-            echo "$VM_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
-            echo "VM_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
-            echo "has_key=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "has_key=false" >> "$GITHUB_OUTPUT"
-          fi
-
       - name: Run unit tests
         run: gradle testDebugUnitTest
 
-      - name: Build APK (arm64-v8a)
-        env:
-          VM_KEYSTORE_PASSWORD: ${{ secrets.VM_KEYSTORE_PASSWORD }}
-          VM_KEY_ALIAS: ${{ secrets.VM_KEY_ALIAS }}
-          VM_KEY_PASSWORD: ${{ secrets.VM_KEY_PASSWORD }}
-        run: |
-          if [ "${{ steps.keystore.outputs.has_key }}" = "true" ]; then
-            gradle assembleRelease
-          else
-            gradle assembleDebug
-          fi
+      - name: Build Debug APK
+        run: gradle assembleDebug
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v6
         with:
-          name: vm-card-studio-apk
+          name: vm-card-studio-debug-apk
           path: app/build/outputs/apk/**/*.apk

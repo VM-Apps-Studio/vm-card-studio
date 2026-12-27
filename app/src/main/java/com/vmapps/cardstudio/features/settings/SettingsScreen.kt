@@ -20,6 +20,7 @@ import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Policy
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Restore
+import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -62,6 +63,7 @@ fun SettingsScreen(
     onConfirmRestoreBackup: () -> Unit,
     onDismissBackupPreview: () -> Unit,
     onEraseAllData: () -> Unit,
+    onCheckForUpdates: () -> Unit,
     onLanguageChange: (String) -> Unit,
     onThemeModeChange: (String) -> Unit,
     onAccentChange: (String) -> Unit,
@@ -214,6 +216,13 @@ fun SettingsScreen(
 
             VmSectionTitle(title = stringResource(R.string.settings_section_about))
             VmSectionCard {
+                VmListRow(
+                    icon = Icons.Outlined.SystemUpdate,
+                    title = stringResource(R.string.update_check_title),
+                    subtitle = stringResource(R.string.update_check_sub),
+                    onClick = onCheckForUpdates,
+                    showDividerAfter = true
+                )
                 VmListRow(
                     icon = Icons.Outlined.Public,
                     title = stringResource(R.string.settings_region_title),

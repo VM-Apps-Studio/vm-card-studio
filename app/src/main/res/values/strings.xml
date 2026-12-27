@@ -304,4 +304,16 @@
     <string name="starter_marksheet">Marksheet</string>
     <string name="starter_visitor_pass">Visitor Pass</string>
     <string name="qr_offline_note">Offline QR encodes selected fields only and does not prove authenticity.</string>
+    <!-- Auto-Updater (v0.8.0) -->
+    <string name="update_check_title">Check for Updates</string>
+    <string name="update_check_sub">Check GitHub Releases for a newer signed APK</string>
+    <string name="update_available_title">Update Available</string>
+    <string name="update_version_meta">Version %1$s (Build %2$d)</string>
+    <string name="update_download_now">Download &amp; Update</string>
+    <string name="update_install_now">Install Now</string>
+    <string name="update_later">Later</string>
+    <string name="update_downloading_title">Downloading Update…</string>
+    <string name="update_downloading_pct">Downloaded %1$d%%</string>
+    <string name="update_up_to_date">You are already on the latest version.</string>
+    <string name="update_error_msg">Could not check or download update: %1$s</string>
 </resources>

@@ -30,6 +30,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -43,12 +44,15 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.vmapps.cardstudio.core.design.VmCardStudioTheme
 import com.vmapps.cardstudio.core.design.VmThemeMode
+import com.vmapps.cardstudio.core.update.AppUpdateManager
 import com.vmapps.cardstudio.features.data.DataMergeScreen
 import com.vmapps.cardstudio.features.editor.EditorScreen
 import com.vmapps.cardstudio.features.export.ExportSheet
 import com.vmapps.cardstudio.features.home.HomeScreen
 import com.vmapps.cardstudio.features.settings.SettingsScreen
+import com.vmapps.cardstudio.features.settings.VmUpdateDialog
 import com.vmapps.cardstudio.features.setup.DocumentSetupScreen
+import kotlinx.coroutines.launch
 
 private enum class AppDestination(
     val route: String,
@@ -65,9 +69,13 @@ private enum class AppDestination(
 
 class MainActivity : AppCompatActivity() {
 
+    private lateinit var updateManager: AppUpdateManager
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
+        updateManager = AppUpdateManager(applicationContext)
 
         val app = application as VmCardStudioApp
         val factory = MainViewModel.Factory(
@@ -94,17 +102,35 @@ class MainActivity : AppCompatActivity() {
                 amoledBlack = prefs.amoledBlack,
                 dynamicColor = prefs.dynamicColor
             ) {
-                CardStudioRoot(vm = vm)
+                CardStudioRoot(vm = vm, updateManager = updateManager)
             }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::updateManager.isInitialized) {
+            updateManager.onResumeCheckPendingInstall()
         }
     }
 }
 
 @Composable
-private fun CardStudioRoot(vm: MainViewModel) {
+private fun CardStudioRoot(
+    vm: MainViewModel,
+    updateManager: AppUpdateManager
+) {
     val navController = rememberNavController()
     val backStack by navController.currentBackStackEntryAsState()
     val currentRoute = backStack?.destination?.route ?: AppDestination.PROJECTS.route
+    val scope = rememberCoroutineScope()
+
+    val updateState by updateManager.state.collectAsStateWithLifecycle()
+
+    // Automatic silent update check on app start
+    LaunchedEffect(Unit) {
+        updateManager.checkForUpdate(silentIfUpToDate = true)
+    }
 
     val prefs by vm.preferences.collectAsStateWithLifecycle()
     val projects by vm.projects.collectAsStateWithLifecycle()
@@ -293,6 +319,9 @@ private fun CardStudioRoot(vm: MainViewModel) {
                         onConfirmRestoreBackup = { vm.confirmRestoreBackup(backupRestoreOk, backupRestoreErr) },
                         onDismissBackupPreview = vm::dismissBackupPreview,
                         onEraseAllData = { vm.eraseAllData(backupEraseOk, backupEraseErr) },
+                        onCheckForUpdates = {
+                            scope.launch { updateManager.checkForUpdate(silentIfUpToDate = false) }
+                        },
                         onLanguageChange = vm::setLanguage,
                         onThemeModeChange = vm::setThemeMode,
                         onAccentChange = vm::setAccent,
@@ -318,4 +347,12 @@ private fun CardStudioRoot(vm: MainViewModel) {
             onCancelExport = vm::cancelExport
         )
     }
+
+    VmUpdateDialog(
+        state = updateState,
+        onInstallOrDownload = { info ->
+            scope.launch { updateManager.downloadAndInstall(info) }
+        },
+        onDismiss = updateManager::dismiss
+    )
 }

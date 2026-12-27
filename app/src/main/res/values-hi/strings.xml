@@ -304,4 +304,16 @@
     <string name="starter_marksheet">अंकतालिका</string>
     <string name="starter_visitor_pass">विज़िटर पास</string>
     <string name="qr_offline_note">ऑफ़लाइन QR केवल चुने गए फ़ील्ड जोड़ता है; यह प्रामाणिकता सिद्ध नहीं करता।</string>
+    <!-- Auto-Updater (v0.8.0) -->
+    <string name="update_check_title">अपडेट जाँचें</string>
+    <string name="update_check_sub">नए साइन्ड APK के लिए GitHub Releases जाँचें</string>
+    <string name="update_available_title">नया अपडेट उपलब्ध है</string>
+    <string name="update_version_meta">वर्ज़न %1$s (बिल्ड %2$d)</string>
+    <string name="update_download_now">डाउनलोड और अपडेट</string>
+    <string name="update_install_now">इंस्टॉल करें</string>
+    <string name="update_later">बाद में</string>
+    <string name="update_downloading_title">अपडेट डाउनलोड हो रहा है…</string>
+    <string name="update_downloading_pct">%1$d%% डाउनलोड पूरा</string>
+    <string name="update_up_to_date">आप पहले से ही नवीनतम वर्ज़न पर हैं।</string>
+    <string name="update_error_msg">अपडेट जाँचने या डाउनलोड करने में त्रुटि: %1$s</string>
 </resources>
