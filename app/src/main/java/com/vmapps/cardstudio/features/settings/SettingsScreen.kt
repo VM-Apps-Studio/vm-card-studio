@@ -68,7 +68,8 @@ fun SettingsScreen(
     onThemeModeChange: (String) -> Unit,
     onAccentChange: (String) -> Unit,
     onAmoledChange: (Boolean) -> Unit,
-    onDynamicColorChange: (Boolean) -> Unit
+    onDynamicColorChange: (Boolean) -> Unit,
+    onUnitChange: (String) -> Unit
 ) {
     var showEraseDialog by remember { mutableStateOf(false) }
 
@@ -230,9 +231,23 @@ fun SettingsScreen(
                 VmListRow(
                     icon = Icons.Outlined.Public,
                     title = stringResource(R.string.settings_region_title),
-                    subtitle = stringResource(R.string.settings_region_sub),
+                    subtitle = stringResource(R.string.settings_region_sub_dynamic, prefs.unitKey),
                     isAccent = false
                 )
+                Box(
+                    modifier = Modifier.padding(
+                        start = VmTokens.Space.lg,
+                        end = VmTokens.Space.lg,
+                        bottom = VmTokens.Space.md
+                    )
+                ) {
+                    VmSegmentedControl(
+                        options = listOf("mm", "cm", "in"),
+                        selectedOption = prefs.unitKey,
+                        onOptionSelected = onUnitChange,
+                        labelProvider = { it }
+                    )
+                }
             }
         }
     }

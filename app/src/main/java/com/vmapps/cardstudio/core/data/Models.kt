@@ -120,5 +120,6 @@ data class AppPreferences(
     val accentKey: String = "green",
     val amoledBlack: Boolean = false,
     val dynamicColor: Boolean = false,
-    val authorityConfirmed: Boolean = false
+    val authorityConfirmed: Boolean = false,
+    val unitKey: String = "mm"
 )

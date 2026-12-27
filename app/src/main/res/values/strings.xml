@@ -185,7 +185,7 @@
     <!-- Settings Screen -->
     <string name="settings_title">Settings</string>
     <string name="settings_section_language">Language</string>
-    <string name="settings_lang_hi">हिन्दी (Hindi)</string>
+    <string name="settings_lang_hi">Hindi</string>
     <string name="settings_lang_en">English</string>
     <string name="settings_section_appearance">Appearance</string>
     <string name="settings_theme_label">Theme mode</string>
@@ -396,4 +396,5 @@
     <string name="editor_color_hue">Color (Hue)</string>
     <string name="editor_color_sat">Saturation</string>
     <string name="editor_color_val">Brightness</string>
+    <string name="settings_region_sub_dynamic">India · DD/MM/YYYY · Asia/Kolkata · %1$s</string>
 </resources>

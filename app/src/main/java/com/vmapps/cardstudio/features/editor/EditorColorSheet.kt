@@ -124,10 +124,13 @@ fun BgColorPickerSheet(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                VmGhostButton(stringResource(R.string.action_cancel)) {
-                    onLiveChange?.invoke(initialHex)
-                    onDismiss()
-                }
+                VmGhostButton(
+                    text = stringResource(R.string.action_cancel),
+                    onClick = {
+                        onLiveChange?.invoke(initialHex)
+                        onDismiss()
+                    }
+                )
                 VmPrimaryButton(
                     text = stringResource(R.string.action_save),
                     onClick = { onApply(selectedHex) }

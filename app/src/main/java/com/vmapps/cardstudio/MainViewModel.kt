@@ -133,6 +133,10 @@ class MainViewModel(
         viewModelScope.launch { preferencesRepository.setAccent(accentKey) }
     }
 
+    fun setUnitKey(unitKey: String) {
+        viewModelScope.launch { preferencesRepository.setUnitKey(unitKey) }
+    }
+
     fun setAmoledBlack(enabled: Boolean) {
         viewModelScope.launch { preferencesRepository.setAmoledBlack(enabled) }
     }

@@ -25,6 +25,15 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.ui.Alignment
+import com.vmapps.cardstudio.core.design.VmIconButton
+import com.vmapps.cardstudio.core.design.VmSegmentedControl
+import com.vmapps.cardstudio.core.design.VmTokens
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -186,38 +195,87 @@ private fun CardStudioRoot(
         }
     }
 
+    val isHomeShell = currentRoute == AppDestination.PROJECTS.route ||
+        currentRoute == AppDestination.SETTINGS.route
+    val isProjectWorkspace = !isHomeShell
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
-            NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
-                AppDestination.entries.forEach { dest ->
-                    val selected = currentRoute == dest.route
-                    NavigationBarItem(
-                        selected = selected,
-                        onClick = { navigateTab(dest) },
-                        icon = {
-                            Icon(
-                                imageVector = if (selected) dest.iconFilled else dest.iconOutlined,
-                                contentDescription = stringResource(dest.labelRes)
-                            )
-                        },
-                        label = {
-                            Text(
-                                text = stringResource(dest.labelRes),
-                                style = MaterialTheme.typography.labelSmall,
-                                maxLines = 1
-                            )
-                        }
-                    )
+            if (isHomeShell) {
+                NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
+                    listOf(AppDestination.PROJECTS, AppDestination.SETTINGS).forEach { dest ->
+                        val selected = currentRoute == dest.route
+                        NavigationBarItem(
+                            selected = selected,
+                            onClick = { navigateTab(dest) },
+                            icon = {
+                                Icon(
+                                    imageVector = if (selected) dest.iconFilled else dest.iconOutlined,
+                                    contentDescription = stringResource(dest.labelRes)
+                                )
+                            },
+                            label = {
+                                Text(
+                                    text = stringResource(dest.labelRes),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    maxLines = 1
+                                )
+                            }
+                        )
+                    }
                 }
             }
         }
     ) { innerPadding ->
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
+            if (isProjectWorkspace) {
+                val setupLbl = stringResource(AppDestination.SETUP.labelRes)
+                val editorLbl = stringResource(AppDestination.CANVAS.labelRes)
+                val dataLbl = stringResource(AppDestination.DATA.labelRes)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(
+                            horizontal = VmTokens.Space.sm,
+                            vertical = VmTokens.Space.xs
+                        ),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(VmTokens.Space.xs)
+                ) {
+                    VmIconButton(
+                        icon = Icons.AutoMirrored.Outlined.ArrowBack,
+                        contentDescription = stringResource(AppDestination.PROJECTS.labelRes),
+                        onClick = { navigateTab(AppDestination.PROJECTS) }
+                    )
+                    Box(modifier = Modifier.weight(1f)) {
+                        VmSegmentedControl(
+                            options = listOf(
+                                AppDestination.SETUP.route,
+                                AppDestination.CANVAS.route,
+                                AppDestination.DATA.route
+                            ),
+                            selectedOption = currentRoute,
+                            onOptionSelected = { route ->
+                                val target = AppDestination.entries.firstOrNull { it.route == route }
+                                if (target != null) navigateTab(target)
+                            },
+                            labelProvider = { route ->
+                                when (route) {
+                                    AppDestination.SETUP.route -> setupLbl
+                                    AppDestination.CANVAS.route -> editorLbl
+                                    else -> dataLbl
+                                }
+                            }
+                        )
+                    }
+                }
+            }
+            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             NavHost(
                 navController = navController,
                 startDestination = AppDestination.PROJECTS.route
@@ -339,8 +397,10 @@ private fun CardStudioRoot(
                         onThemeModeChange = vm::setThemeMode,
                         onAccentChange = vm::setAccent,
                         onAmoledChange = vm::setAmoledBlack,
-                        onDynamicColorChange = vm::setDynamicColor
+                        onDynamicColorChange = vm::setDynamicColor,
+                        onUnitChange = vm::setUnitKey
                     )
+                    }
                 }
             }
         }

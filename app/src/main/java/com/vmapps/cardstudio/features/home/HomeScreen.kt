@@ -152,12 +152,7 @@ fun HomeScreen(
                     VmEmptyState(
                         icon = Icons.Outlined.FolderOpen,
                         title = stringResource(R.string.home_empty_title),
-                        subtitle = stringResource(R.string.home_empty_subtitle),
-                        actionLabel = stringResource(R.string.action_new_project),
-                        onAction = {
-                            newProjectName = ""
-                            showNewDialog = true
-                        }
+                        subtitle = stringResource(R.string.home_empty_subtitle)
                     )
                 }
             } else if (filtered.isEmpty()) {

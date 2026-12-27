@@ -25,6 +25,7 @@ class PreferencesRepository(private val context: Context) {
         val AMOLED_BLACK = booleanPreferencesKey("amoled_black")
         val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
         val AUTHORITY_CONFIRMED = booleanPreferencesKey("authority_confirmed")
+        val UNIT_KEY = stringPreferencesKey("unit_key")
     }
 
     val preferences: Flow<AppPreferences> = context.vmCardStudioPrefs.data.map { prefs ->
@@ -34,7 +35,8 @@ class PreferencesRepository(private val context: Context) {
             accentKey = prefs[Keys.ACCENT_KEY] ?: "green",
             amoledBlack = prefs[Keys.AMOLED_BLACK] ?: false,
             dynamicColor = prefs[Keys.DYNAMIC_COLOR] ?: false,
-            authorityConfirmed = prefs[Keys.AUTHORITY_CONFIRMED] ?: false
+            authorityConfirmed = prefs[Keys.AUTHORITY_CONFIRMED] ?: false,
+            unitKey = prefs[Keys.UNIT_KEY] ?: "mm"
         )
     }
 
@@ -60,5 +62,9 @@ class PreferencesRepository(private val context: Context) {
 
     suspend fun setAuthorityConfirmed(confirmed: Boolean) {
         context.vmCardStudioPrefs.edit { it[Keys.AUTHORITY_CONFIRMED] = confirmed }
+    }
+
+    suspend fun setUnitKey(unitKey: String) {
+        context.vmCardStudioPrefs.edit { it[Keys.UNIT_KEY] = unitKey }
     }
 }

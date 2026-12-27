@@ -185,7 +185,7 @@
     <!-- Settings Screen -->
     <string name="settings_title">सेटिंग्स</string>
     <string name="settings_section_language">भाषा (Language)</string>
-    <string name="settings_lang_hi">हिन्दी (Hindi)</string>
+    <string name="settings_lang_hi">Hindi</string>
     <string name="settings_lang_en">English</string>
     <string name="settings_section_appearance">दिखावट (Appearance)</string>
     <string name="settings_theme_label">थीम मोड</string>
@@ -396,4 +396,5 @@
     <string name="editor_color_hue">रंग (Hue)</string>
     <string name="editor_color_sat">गाढ़ापन (Saturation)</string>
     <string name="editor_color_val">चमक (Brightness)</string>
+    <string name="settings_region_sub_dynamic">भारत · DD/MM/YYYY · Asia/Kolkata · %1$s</string>
 </resources>
