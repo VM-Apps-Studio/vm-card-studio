@@ -2,7 +2,6 @@ package com.vmapps.cardstudio.core.data
 
 import com.vmapps.cardstudio.core.engine.ImpositionConfig
 import com.vmapps.cardstudio.core.engine.ImpositionEngine
-import com.vmapps.cardstudio.core.engine.MarksheetConfig
 import com.vmapps.cardstudio.core.engine.MarksheetEngine
 import com.vmapps.cardstudio.core.engine.SheetPreset
 import com.vmapps.cardstudio.core.engine.SubjectSpec
@@ -22,7 +21,7 @@ class ReleaseBackupAndScaleTest {
             name = "Class 10 ID Cards",
             records = records
         )
-        val encoded = BackupCodec.encode(listOf(project), appVersion = "0.7.0", nowMs = 1766800000000L)
+        val encoded = BackupCodec.encode(listOf(project), appVersion = "0.8.2", nowMs = 1766800000000L)
 
         // Simulate erase all in memory
         var store: List<CardProject> = emptyList()
@@ -61,15 +60,13 @@ class ReleaseBackupAndScaleTest {
         assertEquals(10, plan.cardsPerPage)
         assertEquals(50, plan.totalPages)
 
-        val msCfg = MarksheetConfig(
-            subjects = listOf(
-                SubjectSpec(key = "math", label = "Math", maxMarks = 50.0, passMarks = 17.0),
-                SubjectSpec(key = "sci", label = "Science", maxMarks = 50.0, passMarks = 17.0)
-            )
+        val subjects = listOf(
+            SubjectSpec(key = "math", name = "Math", maxMarks = 50.0, passMarks = 17.0),
+            SubjectSpec(key = "sci", name = "Science", maxMarks = 50.0, passMarks = 17.0)
         )
         val results = records.map {
-            MarksheetEngine.calculate(mapOf("math" to "45", "sci" to "30"), msCfg)
+            MarksheetEngine.calculate(subjects, mapOf("math" to "45", "sci" to "30"))
         }
-        assertTrue(results.all { it.totalObtained == 75.0 && it.percentage == 75.0 })
+        assertTrue(results.all { it.totalObtained == 75.0 && it.percentage == 75.0 && it.formattedPercentage == "75.00%" })
     }
 }
