@@ -35,7 +35,7 @@ object DataMergeEngine {
     fun extractDynamicFields(project: CardProject): List<DataFieldDef> {
         val seen = LinkedHashMap<String, DataFieldDef>()
         val allElements = project.frontElements + project.backElements
-        val tokenRegex = Regex("\{\{\s*([^{}]+?)\s*\}\}")
+        val tokenRegex = Regex("\\{\\{\\s*([^{}]+?)\\s*\\}\\}")
         allElements.forEach { el ->
             // Extract inline {{token}} placeholders from ANY element (letters, resumes, notices, cards)
             val combinedText = "${el.labelPrefix} ${el.text}"

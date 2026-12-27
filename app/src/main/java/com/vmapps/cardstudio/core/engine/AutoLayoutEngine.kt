@@ -315,7 +315,7 @@ object AutoLayoutEngine {
             val adjustedX = when (hAlign) {
                 HorizontalAlign.CENTER -> (x - boxW / 2.0).coerceAtLeast(0.0)
                 HorizontalAlign.END -> (x - boxW).coerceAtLeast(0.0)
-                HorizontalAlign.START -> x.coerceAtLeast(0.0)
+                HorizontalAlign.START, HorizontalAlign.JUSTIFY -> x.coerceAtLeast(0.0)
             }
 
             elements.add(
