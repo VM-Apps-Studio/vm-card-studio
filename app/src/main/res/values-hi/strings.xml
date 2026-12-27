@@ -379,4 +379,6 @@
     <string name="editor_table_row_h_inc">ऊँचाई +</string>
     <string name="editor_table_col_w_dec">चौड़ाई -</string>
     <string name="editor_table_col_w_inc">चौड़ाई +</string>
+    <string name="update_default_notes">नए सुधार, बेहतर अनुभव और बग फ़िक्स।</string>
+    <string name="editor_style_color">रंग</string>
 </resources>

@@ -413,7 +413,7 @@ class CardExportRenderer(private val context: Context) {
                 val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                     style = Paint.Style.STROKE
                     color = safeColor(tbl.borderColorHex, Color.DKGRAY)
-                    strokeWidth = kotlin.math.max(1f, (el.boxStyle.borderWidthMm * dpi / 25.4).toFloat())
+                    strokeWidth = kotlin.math.max(1f, (el.boxStyle.borderWidthMm * scaleX).toFloat())
                 }
                 val headerFillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                     style = Paint.Style.FILL
@@ -421,7 +421,7 @@ class CardExportRenderer(private val context: Context) {
                 }
                 val cellTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                     color = safeColor(el.textStyle.colorHex, Color.BLACK)
-                    textSize = (el.textStyle.fontSizePt * dpi / 72.0).toFloat()
+                    textSize = (el.textStyle.fontSizePt * scaleY * (25.4f / 72f)).toFloat()
                     typeface = VmCardFonts.resolveAndroidTypeface(el.textStyle.fontFamily, el.textStyle.bold, el.textStyle.italic)
                     textAlign = when (tbl.cellAlign) {
                         HorizontalAlign.START, HorizontalAlign.JUSTIFY -> Paint.Align.LEFT

@@ -192,6 +192,7 @@ class AppUpdateManager(private val context: Context) {
         val finalFile = apkFileFor(info)
         if (isValidApk(finalFile)) {
             savePendingApk(finalFile.absolutePath, info.versionCode)
+            _state.value = UpdateUiState.Idle
             launchInstallOrPermission(finalFile)
             return
         }
@@ -253,7 +254,7 @@ class AppUpdateManager(private val context: Context) {
 
         dlResult.onSuccess { apk ->
             savePendingApk(apk.absolutePath, info.versionCode)
-            _state.value = UpdateUiState.UpdateAvailable(info, isCached = true)
+            _state.value = UpdateUiState.Idle
             launchInstallOrPermission(apk)
         }.onFailure { err ->
             partFile.delete()

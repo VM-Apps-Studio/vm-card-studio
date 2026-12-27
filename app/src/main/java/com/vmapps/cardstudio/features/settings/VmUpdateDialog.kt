@@ -81,7 +81,7 @@ fun VmUpdateDialog(
         }
 
         is UpdateUiState.UpdateAvailable -> {
-            val cleanNotes = sanitizeChangelog(state.info.changelog)
+            val cleanNotes = sanitizeChangelog(state.info.changelog, stringResource(R.string.update_default_notes))
             UpdateDialogShell(
                 icon = Icons.Outlined.SystemUpdate,
                 iconBg = MaterialTheme.colorScheme.primaryContainer,
@@ -385,13 +385,23 @@ private fun SimpleTextAction(
 }
 
 /**
- * Strips leading bullet dots (•, -, *, ·) so fetched release notes display cleanly with zero dots.
+ * Strips leading bullet dots (•, -, *, ·) and hides noisy auto-generated file-list commit subjects.
  */
-private fun sanitizeChangelog(raw: String): String {
-    return raw.lines()
+private fun sanitizeChangelog(raw: String, fallback: String): String {
+    val cleaned = raw.lines()
         .map { line -> line.trim().trimStart('•', '-', '*', '·', '●', '◦').trim() }
         .filter { it.isNotEmpty() }
         .joinToString("\n")
+    if (cleaned.isBlank()) return fallback
+    val looksLikeFileList = cleaned.contains(" files (") ||
+        cleaned.contains(" file (") ||
+        cleaned.contains(".kt") ||
+        cleaned.contains(".kts") ||
+        cleaned.contains(".yml") ||
+        cleaned.contains(".xml") ||
+        cleaned.contains(".gradle") ||
+        cleaned.contains("more)")
+    return if (looksLikeFileList) fallback else cleaned
 }
 
 private fun formatMbProgress(downloadedBytes: Long, totalBytes: Long): String {

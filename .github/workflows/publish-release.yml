@@ -115,7 +115,7 @@ jobs:
               "versionName": "${VNAME}",
               "versionCode": int("${VCODE}"),
               "apkUrl": "${APK_URL}",
-              "changelog": os.environ.get("RAW_NOTE", "").lstrip("•-*·●◦ ").strip() or "Release v${VNAME} (build ${VCODE})"
+              "changelog": (lambda n: "General improvements, polish, and bug fixes." if (not n or " files (" in n or " file (" in n or ".kt" in n or ".yml" in n or ".xml" in n) else n)(os.environ.get("RAW_NOTE", "").lstrip("•-*·●◦ ").strip())
           }
           with open(path, "w", encoding="utf-8") as f:
               json.dump(data, f, indent=2, ensure_ascii=False)

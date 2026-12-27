@@ -1390,12 +1390,12 @@ fun EditorScreen(
         )
     }
 
-    if (showTableCellsDialog && selectedElement != null && selectedElement.type == ElementType.TABLE) {
+    if (showTableCellsDialog && colorEl != null && colorEl.type == ElementType.TABLE) {
         VmTableCellsDialog(
-            initialTable = TableEngine.ensureTable(selectedElement.tableConfig),
+            initialTable = TableEngine.ensureTable(colorEl.tableConfig),
             onSave = { updatedTbl ->
                 showTableCellsDialog = false
-                onUpdateElement(activeSide, selectedElement.copy(tableConfig = updatedTbl), true)
+                onUpdateElement(activeSide, colorEl.copy(tableConfig = updatedTbl), true)
             },
             onDismiss = { showTableCellsDialog = false }
         )

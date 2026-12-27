@@ -379,4 +379,6 @@
     <string name="editor_table_row_h_inc">H +</string>
     <string name="editor_table_col_w_dec">W -</string>
     <string name="editor_table_col_w_inc">W +</string>
+    <string name="update_default_notes">General improvements, polish, and bug fixes.</string>
+    <string name="editor_style_color">Color</string>
 </resources>
