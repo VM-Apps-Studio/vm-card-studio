@@ -14,6 +14,7 @@ import android.os.Build
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
+import com.vmapps.cardstudio.core.design.VmCardFonts
 import com.vmapps.cardstudio.core.data.CardElement
 import com.vmapps.cardstudio.core.data.CardProject
 import com.vmapps.cardstudio.core.data.CardRecord
@@ -357,7 +358,7 @@ class CardExportRenderer(private val context: Context) {
                 val tp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
                     color = safeColor(el.textStyle.colorHex, Color.BLACK)
                     textSize = textPx
-                    typeface = Typeface.create(Typeface.SANS_SERIF, style)
+                    typeface = VmCardFonts.resolveAndroidTypeface(el.textStyle.fontFamily, el.textStyle.bold, el.textStyle.italic)
                     isUnderlineText = el.textStyle.underline
                 }
                 val align = when (el.textStyle.horizontalAlign) {

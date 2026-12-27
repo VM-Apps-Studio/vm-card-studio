@@ -338,4 +338,16 @@
     <string name="project_name_duplicate">A project with this name already exists.</string>
     <string name="setup_bg_color_btn">Color</string>
     <string name="update_check_sub_with_version">v%1$s · Build %2$d · Tap to check</string>
+    <string name="editor_tool_font">Font</string>
+    <string name="editor_tool_style">Style</string>
+    <string name="editor_tool_box">Box</string>
+    <string name="editor_size_dec">Decrease font size</string>
+    <string name="editor_size_inc">Increase font size</string>
+    <string name="editor_style_bold">B</string>
+    <string name="editor_style_italic">I</string>
+    <string name="editor_style_underline">U</string>
+    <string name="editor_align_h_left">Left</string>
+    <string name="editor_align_h_center">Center</string>
+    <string name="editor_align_h_right">Right</string>
+    <string name="editor_rotate_reset">0° Reset</string>
 </resources>

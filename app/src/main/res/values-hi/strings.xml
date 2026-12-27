@@ -338,4 +338,16 @@
     <string name="project_name_duplicate">इस नाम का प्रोजेक्ट पहले से मौजूद है।</string>
     <string name="setup_bg_color_btn">रंग</string>
     <string name="update_check_sub_with_version">v%1$s · बिल्ड %2$d · जाँच के लिए टैप करें</string>
+    <string name="editor_tool_font">फ़ॉन्ट</string>
+    <string name="editor_tool_style">स्टाइल</string>
+    <string name="editor_tool_box">बॉक्स</string>
+    <string name="editor_size_dec">फ़ॉन्ट छोटा करें</string>
+    <string name="editor_size_inc">फ़ॉन्ट बड़ा करें</string>
+    <string name="editor_style_bold">B</string>
+    <string name="editor_style_italic">I</string>
+    <string name="editor_style_underline">U</string>
+    <string name="editor_align_h_left">बाएँ</string>
+    <string name="editor_align_h_center">बीच</string>
+    <string name="editor_align_h_right">दाएँ</string>
+    <string name="editor_rotate_reset">0° रीसेट</string>
 </resources>

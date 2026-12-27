@@ -106,6 +106,19 @@ import com.vmapps.cardstudio.core.design.VmSecondaryButton
 import com.vmapps.cardstudio.core.design.VmSectionCard
 import com.vmapps.cardstudio.core.design.VmSegmentedControl
 import com.vmapps.cardstudio.core.design.VmStatusBanner
+import androidx.compose.material.icons.outlined.FormatAlignCenter
+import androidx.compose.material.icons.outlined.FormatAlignLeft
+import androidx.compose.material.icons.outlined.FormatAlignRight
+import androidx.compose.material.icons.outlined.FormatBold
+import androidx.compose.material.icons.outlined.FormatItalic
+import androidx.compose.material.icons.outlined.FormatSize
+import androidx.compose.material.icons.outlined.FormatUnderlined
+import androidx.compose.material.icons.outlined.Remove
+import androidx.compose.material.icons.outlined.RotateRight
+import androidx.compose.material.icons.outlined.TextFields
+import androidx.compose.ui.platform.LocalConfiguration
+import com.vmapps.cardstudio.core.design.VmCardFonts
+import com.vmapps.cardstudio.core.design.VmSlider
 import com.vmapps.cardstudio.core.design.VmTokens
 import com.vmapps.cardstudio.core.design.parseVmHexColor
 import com.vmapps.cardstudio.core.design.vmWarningColor
@@ -150,6 +163,7 @@ fun EditorScreen(
     var showBgColorSheet by remember { mutableStateOf(false) }
     var inlineEditElement by remember { mutableStateOf<CardElement?>(null) }
     var styleColorTarget by remember { mutableStateOf<String?>(null) }
+    var activeToolPanel by remember(selectedElementId) { mutableStateOf<String?>(null) }
     var showAddSheet by remember { mutableStateOf(false) }
     var showLayersSheet by remember { mutableStateOf(false) }
     var showPropsSheet by remember { mutableStateOf(false) }
@@ -707,87 +721,69 @@ fun EditorScreen(
                                 })
                             }
                         }
+                        val isSelectedTextEl = selectedElement.type in setOf(
+                            ElementType.STATIC_TEXT,
+                            ElementType.DYNAMIC_FIELD,
+                            ElementType.LABEL_VALUE,
+                            ElementType.AUTO_SERIAL,
+                            ElementType.ISSUE_DATE
+                        )
+                        val isHindiUi = LocalConfiguration.current.locales.get(0)?.language == "hi"
                         Spacer(modifier = Modifier.height(VmTokens.Space.xs))
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(VmTokens.Space.gap),
                             verticalArrangement = Arrangement.spacedBy(VmTokens.Space.gap)
                         ) {
+                            if (isSelectedTextEl) {
+                                VmChip(
+                                    label = stringResource(R.string.editor_tool_font),
+                                    selected = activeToolPanel == "font",
+                                    leadingIcon = Icons.Outlined.TextFields,
+                                    onClick = { activeToolPanel = if (activeToolPanel == "font") null else "font" },
+                                    dense = true
+                                )
+                                VmChip(
+                                    label = "${selectedElement.textStyle.fontSizePt.roundToInt()} pt",
+                                    selected = activeToolPanel == "size",
+                                    leadingIcon = Icons.Outlined.FormatSize,
+                                    onClick = { activeToolPanel = if (activeToolPanel == "size") null else "size" },
+                                    dense = true
+                                )
+                                VmChip(
+                                    label = stringResource(R.string.editor_tool_style),
+                                    selected = activeToolPanel == "style",
+                                    leadingIcon = Icons.Outlined.FormatBold,
+                                    onClick = { activeToolPanel = if (activeToolPanel == "style") null else "style" },
+                                    dense = true
+                                )
+                                VmChip(
+                                    label = stringResource(R.string.editor_style_target_text),
+                                    selected = false,
+                                    leadingIcon = Icons.Outlined.Palette,
+                                    onClick = { styleColorTarget = "text" },
+                                    dense = true
+                                )
+                            }
                             VmChip(
-                                label = stringResource(if (selectedElement.boxStyle.fillEnabled) R.string.editor_style_fill else R.string.editor_style_no_fill),
-                                selected = selectedElement.boxStyle.fillEnabled,
-                                leadingIcon = Icons.Outlined.FormatColorFill,
-                                onClick = {
-                                    onUpdateElement(
-                                        activeSide,
-                                        selectedElement.copy(boxStyle = selectedElement.boxStyle.copy(fillEnabled = !selectedElement.boxStyle.fillEnabled)),
-                                        true
-                                    )
-                                },
-                                dense = true
-                            )
-                            VmChip(
-                                label = stringResource(if (selectedElement.boxStyle.borderEnabled) R.string.editor_style_border else R.string.editor_style_no_border),
-                                selected = selectedElement.boxStyle.borderEnabled,
+                                label = stringResource(R.string.editor_tool_box),
+                                selected = activeToolPanel == "box",
                                 leadingIcon = Icons.Outlined.BorderStyle,
-                                onClick = {
-                                    onUpdateElement(
-                                        activeSide,
-                                        selectedElement.copy(boxStyle = selectedElement.boxStyle.copy(borderEnabled = !selectedElement.boxStyle.borderEnabled)),
-                                        true
-                                    )
-                                },
-                                dense = true
-                            )
-                            val curR = selectedElement.boxStyle.radiusMm
-                            VmChip(
-                                label = stringResource(R.string.editor_style_radius, curR.roundToInt()),
-                                selected = curR > 0.0,
-                                leadingIcon = Icons.Outlined.RoundedCorner,
-                                onClick = {
-                                    val nextR = when {
-                                        curR < 1.0 -> 2.0
-                                        curR < 4.0 -> 5.0
-                                        else -> 0.0
-                                    }
-                                    onUpdateElement(
-                                        activeSide,
-                                        selectedElement.copy(boxStyle = selectedElement.boxStyle.copy(radiusMm = nextR)),
-                                        true
-                                    )
-                                },
+                                onClick = { activeToolPanel = if (activeToolPanel == "box") null else "box" },
                                 dense = true
                             )
                             VmChip(
-                                label = stringResource(R.string.editor_style_target_text),
+                                label = "${selectedElement.rotationDeg.roundToInt()}°",
+                                selected = activeToolPanel == "rotate" || selectedElement.rotationDeg != 0f,
+                                leadingIcon = Icons.Outlined.RotateRight,
+                                onClick = { activeToolPanel = if (activeToolPanel == "rotate") null else "rotate" },
+                                dense = true
+                            )
+                            VmChip(
+                                label = stringResource(R.string.editor_prop_lock),
                                 selected = false,
-                                leadingIcon = Icons.Outlined.Palette,
-                                onClick = { styleColorTarget = "text" },
-                                dense = true
-                            )
-                            if (selectedElement.boxStyle.fillEnabled) {
-                                VmChip(
-                                    label = stringResource(R.string.editor_style_target_fill),
-                                    selected = false,
-                                    leadingIcon = Icons.Outlined.Palette,
-                                    onClick = { styleColorTarget = "fill" },
-                                    dense = true
-                                )
-                            }
-                            if (selectedElement.boxStyle.borderEnabled) {
-                                VmChip(
-                                    label = stringResource(R.string.editor_style_target_border),
-                                    selected = false,
-                                    leadingIcon = Icons.Outlined.Palette,
-                                    onClick = { styleColorTarget = "border" },
-                                    dense = true
-                                )
-                            }
-                            VmChip(
-                                label = stringResource(if (selectedElement.locked) R.string.editor_style_unlock else R.string.editor_prop_lock),
-                                selected = selectedElement.locked,
-                                leadingIcon = if (selectedElement.locked) Icons.Outlined.Lock else Icons.Outlined.LockOpen,
+                                leadingIcon = Icons.Outlined.LockOpen,
                                 onClick = {
-                                    onUpdateElement(activeSide, selectedElement.copy(locked = !selectedElement.locked), true)
+                                    onUpdateElement(activeSide, selectedElement.copy(locked = true), true)
                                 },
                                 dense = true
                             )
@@ -798,6 +794,208 @@ fun EditorScreen(
                                 onClick = { onDeleteElement(activeSide, selectedElement.id) },
                                 dense = true
                             )
+                        }
+
+                        // Single expandable contextual panel (auto-closes on deselect or toggle)
+                        when (activeToolPanel) {
+                            "font" -> if (isSelectedTextEl) {
+                                Spacer(modifier = Modifier.height(VmTokens.Space.sm))
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(VmTokens.Space.gap),
+                                    verticalArrangement = Arrangement.spacedBy(VmTokens.Space.gap)
+                                ) {
+                                    VmCardFonts.presets.forEach { preset ->
+                                        VmChip(
+                                            label = if (isHindiUi) preset.labelHi else preset.labelEn,
+                                            selected = selectedElement.textStyle.fontFamily == preset.key,
+                                            onClick = {
+                                                onUpdateElement(
+                                                    activeSide,
+                                                    selectedElement.copy(
+                                                        textStyle = selectedElement.textStyle.copy(fontFamily = preset.key)
+                                                    ),
+                                                    true
+                                                )
+                                            },
+                                            dense = true
+                                        )
+                                    }
+                                }
+                            }
+                            "size" -> if (isSelectedTextEl) {
+                                val curPt = selectedElement.textStyle.fontSizePt
+                                Spacer(modifier = Modifier.height(VmTokens.Space.sm))
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(VmTokens.Space.xs)
+                                ) {
+                                    VmIconButton(Icons.Outlined.Remove, stringResource(R.string.editor_size_dec), {
+                                        val nextPt = (curPt - 1f).coerceIn(5f, 72f)
+                                        onUpdateElement(activeSide, selectedElement.copy(textStyle = selectedElement.textStyle.copy(fontSizePt = nextPt)), true)
+                                    })
+                                    Box(modifier = Modifier.weight(1f)) {
+                                        VmSlider(
+                                            value = curPt.coerceIn(5f, 72f),
+                                            onValueChange = { v ->
+                                                onUpdateElement(activeSide, selectedElement.copy(textStyle = selectedElement.textStyle.copy(fontSizePt = v.roundToInt().toFloat())), false)
+                                            },
+                                            valueRange = 5f..72f
+                                        )
+                                    }
+                                    VmIconButton(Icons.Outlined.Add, stringResource(R.string.editor_size_inc), {
+                                        val nextPt = (curPt + 1f).coerceIn(5f, 72f)
+                                        onUpdateElement(activeSide, selectedElement.copy(textStyle = selectedElement.textStyle.copy(fontSizePt = nextPt)), true)
+                                    })
+                                }
+                            }
+                            "style" -> if (isSelectedTextEl) {
+                                val ts = selectedElement.textStyle
+                                Spacer(modifier = Modifier.height(VmTokens.Space.sm))
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(VmTokens.Space.gap),
+                                    verticalArrangement = Arrangement.spacedBy(VmTokens.Space.gap)
+                                ) {
+                                    VmChip(
+                                        label = stringResource(R.string.editor_style_bold),
+                                        selected = ts.bold,
+                                        leadingIcon = Icons.Outlined.FormatBold,
+                                        onClick = { onUpdateElement(activeSide, selectedElement.copy(textStyle = ts.copy(bold = !ts.bold)), true) },
+                                        dense = true
+                                    )
+                                    VmChip(
+                                        label = stringResource(R.string.editor_style_italic),
+                                        selected = ts.italic,
+                                        leadingIcon = Icons.Outlined.FormatItalic,
+                                        onClick = { onUpdateElement(activeSide, selectedElement.copy(textStyle = ts.copy(italic = !ts.italic)), true) },
+                                        dense = true
+                                    )
+                                    VmChip(
+                                        label = stringResource(R.string.editor_style_underline),
+                                        selected = ts.underline,
+                                        leadingIcon = Icons.Outlined.FormatUnderlined,
+                                        onClick = { onUpdateElement(activeSide, selectedElement.copy(textStyle = ts.copy(underline = !ts.underline)), true) },
+                                        dense = true
+                                    )
+                                    VmChip(
+                                        label = stringResource(R.string.editor_align_h_left),
+                                        selected = ts.horizontalAlign == HorizontalAlign.START,
+                                        leadingIcon = Icons.Outlined.FormatAlignLeft,
+                                        onClick = { onUpdateElement(activeSide, selectedElement.copy(textStyle = ts.copy(horizontalAlign = HorizontalAlign.START)), true) },
+                                        dense = true
+                                    )
+                                    VmChip(
+                                        label = stringResource(R.string.editor_align_h_center),
+                                        selected = ts.horizontalAlign == HorizontalAlign.CENTER,
+                                        leadingIcon = Icons.Outlined.FormatAlignCenter,
+                                        onClick = { onUpdateElement(activeSide, selectedElement.copy(textStyle = ts.copy(horizontalAlign = HorizontalAlign.CENTER)), true) },
+                                        dense = true
+                                    )
+                                    VmChip(
+                                        label = stringResource(R.string.editor_align_h_right),
+                                        selected = ts.horizontalAlign == HorizontalAlign.END,
+                                        leadingIcon = Icons.Outlined.FormatAlignRight,
+                                        onClick = { onUpdateElement(activeSide, selectedElement.copy(textStyle = ts.copy(horizontalAlign = HorizontalAlign.END)), true) },
+                                        dense = true
+                                    )
+                                }
+                            }
+                            "box" -> {
+                                Spacer(modifier = Modifier.height(VmTokens.Space.sm))
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(VmTokens.Space.gap),
+                                    verticalArrangement = Arrangement.spacedBy(VmTokens.Space.gap)
+                                ) {
+                                    VmChip(
+                                        label = stringResource(if (selectedElement.boxStyle.fillEnabled) R.string.editor_style_fill else R.string.editor_style_no_fill),
+                                        selected = selectedElement.boxStyle.fillEnabled,
+                                        leadingIcon = Icons.Outlined.FormatColorFill,
+                                        onClick = {
+                                            onUpdateElement(activeSide, selectedElement.copy(boxStyle = selectedElement.boxStyle.copy(fillEnabled = !selectedElement.boxStyle.fillEnabled)), true)
+                                        },
+                                        dense = true
+                                    )
+                                    VmChip(
+                                        label = stringResource(if (selectedElement.boxStyle.borderEnabled) R.string.editor_style_border else R.string.editor_style_no_border),
+                                        selected = selectedElement.boxStyle.borderEnabled,
+                                        leadingIcon = Icons.Outlined.BorderStyle,
+                                        onClick = {
+                                            onUpdateElement(activeSide, selectedElement.copy(boxStyle = selectedElement.boxStyle.copy(borderEnabled = !selectedElement.boxStyle.borderEnabled)), true)
+                                        },
+                                        dense = true
+                                    )
+                                    val curR = selectedElement.boxStyle.radiusMm
+                                    VmChip(
+                                        label = stringResource(R.string.editor_style_radius, curR.roundToInt()),
+                                        selected = curR > 0.0,
+                                        leadingIcon = Icons.Outlined.RoundedCorner,
+                                        onClick = {
+                                            val nextR = when {
+                                                curR < 1.0 -> 2.0
+                                                curR < 4.0 -> 5.0
+                                                else -> 0.0
+                                            }
+                                            onUpdateElement(activeSide, selectedElement.copy(boxStyle = selectedElement.boxStyle.copy(radiusMm = nextR)), true)
+                                        },
+                                        dense = true
+                                    )
+                                    if (selectedElement.boxStyle.fillEnabled) {
+                                        VmChip(
+                                            label = stringResource(R.string.editor_style_target_fill),
+                                            selected = false,
+                                            leadingIcon = Icons.Outlined.Palette,
+                                            onClick = { styleColorTarget = "fill" },
+                                            dense = true
+                                        )
+                                    }
+                                    if (selectedElement.boxStyle.borderEnabled) {
+                                        VmChip(
+                                            label = stringResource(R.string.editor_style_target_border),
+                                            selected = false,
+                                            leadingIcon = Icons.Outlined.Palette,
+                                            onClick = { styleColorTarget = "border" },
+                                            dense = true
+                                        )
+                                    }
+                                }
+                            }
+                            "rotate" -> {
+                                val deg = selectedElement.rotationDeg
+                                Spacer(modifier = Modifier.height(VmTokens.Space.sm))
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(VmTokens.Space.gap),
+                                    verticalArrangement = Arrangement.spacedBy(VmTokens.Space.gap)
+                                ) {
+                                    listOf(-15f to "-15°", 15f to "+15°", 90f to "+90°").forEach { (delta, lbl) ->
+                                        VmChip(
+                                            label = lbl,
+                                            selected = false,
+                                            onClick = {
+                                                var next = (deg + delta) % 360f
+                                                if (next > 180f) next -= 360f
+                                                if (next < -180f) next += 360f
+                                                onUpdateElement(activeSide, selectedElement.copy(rotationDeg = next), true)
+                                            },
+                                            dense = true
+                                        )
+                                    }
+                                    VmChip(
+                                        label = stringResource(R.string.editor_rotate_reset),
+                                        selected = deg == 0f,
+                                        onClick = {
+                                            onUpdateElement(activeSide, selectedElement.copy(rotationDeg = 0f), true)
+                                        },
+                                        dense = true
+                                    )
+                                }
+                                VmSlider(
+                                    value = deg.coerceIn(-180f, 180f),
+                                    onValueChange = { v ->
+                                        onUpdateElement(activeSide, selectedElement.copy(rotationDeg = v.roundToInt().toFloat()), false)
+                                    },
+                                    valueRange = -180f..180f
+                                )
+                            }
                         }
                     }
                 }
@@ -975,6 +1173,7 @@ private fun ElementPreviewBody(
                 Text(
                     text = content,
                     color = textCol,
+                    fontFamily = VmCardFonts.resolveComposeFont(element.textStyle.fontFamily),
                     fontSize = (element.textStyle.fontSizePt * 1.0f).sp,
                     fontWeight = if (element.textStyle.bold) FontWeight.Bold else FontWeight.Normal,
                     fontStyle = if (element.textStyle.italic) FontStyle.Italic else FontStyle.Normal,
