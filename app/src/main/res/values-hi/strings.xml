@@ -393,4 +393,7 @@
     <string name="editor_border_solid">सीधी</string>
     <string name="editor_border_dashed">डैश</string>
     <string name="editor_border_dotted">डॉट</string>
+    <string name="editor_color_hue">रंग (Hue)</string>
+    <string name="editor_color_sat">गाढ़ापन (Saturation)</string>
+    <string name="editor_color_val">चमक (Brightness)</string>
 </resources>

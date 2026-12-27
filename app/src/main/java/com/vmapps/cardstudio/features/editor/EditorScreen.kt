@@ -334,9 +334,16 @@ fun EditorScreen(
                 )
                 VmChip(
                     label = stringResource(R.string.editor_grid),
-                    selected = snapGridEnabled,
+                    selected = snapGridEnabled && !cleanPreview,
                     leadingIcon = Icons.Outlined.GridOn,
-                    onClick = { snapGridEnabled = !snapGridEnabled },
+                    onClick = {
+                        if (cleanPreview) {
+                            cleanPreview = false
+                            snapGridEnabled = true
+                        } else {
+                            snapGridEnabled = !snapGridEnabled
+                        }
+                    },
                     dense = true
                 )
                 VmChip(
@@ -1418,6 +1425,15 @@ fun EditorScreen(
             currentHex = currentHex,
             titleRes = colorTitleRes,
             subtitleRes = colorSubRes,
+            onLiveChange = { liveHex ->
+                val liveUpdated = when (colorTargetKey) {
+                    "fill" -> colorEl.copy(boxStyle = colorEl.boxStyle.copy(fillEnabled = true, fillColorHex = liveHex))
+                    "border" -> colorEl.copy(boxStyle = colorEl.boxStyle.copy(borderEnabled = true, borderColorHex = liveHex))
+                    "table_border" -> colorEl.copy(tableConfig = TableEngine.setBorderColor(colorEl.tableConfig, liveHex))
+                    else -> colorEl.copy(textStyle = colorEl.textStyle.copy(colorHex = liveHex))
+                }
+                onUpdateElement(activeSide, liveUpdated, false)
+            },
             onDismiss = { styleColorTarget = null },
             onApply = { hex ->
                 styleColorTarget = null
@@ -1458,6 +1474,9 @@ fun EditorScreen(
     if (showBgColorSheet && project != null && bgConfig != null) {
         BgColorPickerSheet(
             currentHex = bgConfig.solidColorHex,
+            onLiveChange = { liveHex ->
+                onUpdateBackgroundColor(activeSide, liveHex)
+            },
             onDismiss = { showBgColorSheet = false },
             onApply = { hex ->
                 showBgColorSheet = false

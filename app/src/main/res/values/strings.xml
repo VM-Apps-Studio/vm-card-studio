@@ -393,4 +393,7 @@
     <string name="editor_border_solid">Solid</string>
     <string name="editor_border_dashed">Dashed</string>
     <string name="editor_border_dotted">Dotted</string>
+    <string name="editor_color_hue">Color (Hue)</string>
+    <string name="editor_color_sat">Saturation</string>
+    <string name="editor_color_val">Brightness</string>
 </resources>
