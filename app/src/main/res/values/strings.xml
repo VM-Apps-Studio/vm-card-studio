@@ -356,4 +356,6 @@
     <string name="editor_auto_layout_err">Could not read columns from the selected file.</string>
     <string name="editor_blueprint_ok">Blueprint imported into editable layers.</string>
     <string name="editor_blueprint_err">No valid placeholders found in the selected blueprint.</string>
+    <string name="editor_clean_preview">Preview</string>
+    <string name="editor_tool_curve">Curve</string>
 </resources>

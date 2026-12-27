@@ -356,4 +356,6 @@
     <string name="editor_auto_layout_err">चुनी गई फ़ाइल से कॉलम नहीं पढ़े जा सके।</string>
     <string name="editor_blueprint_ok">ब्लूप्रिंट एडिटेबल लेयर्स में इम्पोर्ट हो गया।</string>
     <string name="editor_blueprint_err">ब्लूप्रिंट में कोई वैध प्लेसहोल्डर नहीं मिला।</string>
+    <string name="editor_clean_preview">प्रिव्यू</string>
+    <string name="editor_tool_curve">घुमाव</string>
 </resources>

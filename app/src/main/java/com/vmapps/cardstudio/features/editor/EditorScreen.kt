@@ -37,6 +37,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Redo
 import androidx.compose.material.icons.automirrored.outlined.Undo
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.outlined.AutoFixHigh
 import androidx.compose.material.icons.outlined.ArrowDownward
 import androidx.compose.material.icons.outlined.ArrowBack
@@ -160,6 +162,7 @@ fun EditorScreen(
 ) {
     var selectedSide by remember { mutableStateOf(PageSide.FRONT) }
     var snapGridEnabled by remember { mutableStateOf(true) }
+    var cleanPreview by remember { mutableStateOf(false) }
     var zoomFactor by remember { mutableFloatStateOf(1f) }
     var panOffsetX by remember { mutableFloatStateOf(0f) }
     var panOffsetY by remember { mutableFloatStateOf(0f) }
@@ -319,6 +322,13 @@ fun EditorScreen(
                     dense = true
                 )
                 VmChip(
+                    label = stringResource(R.string.editor_clean_preview),
+                    selected = cleanPreview,
+                    leadingIcon = if (cleanPreview) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff,
+                    onClick = { cleanPreview = !cleanPreview },
+                    dense = true
+                )
+                VmChip(
                     label = stringResource(R.string.editor_zoom_reset, (zoomFactor * 100).roundToInt()),
                     selected = zoomFactor != 1f,
                     leadingIcon = Icons.Outlined.ZoomIn,
@@ -403,7 +413,7 @@ fun EditorScreen(
                             }
 
                             // Grid + bleed/trim/safe margin overlay
-                            Canvas(modifier = Modifier.fillMaxSize()) {
+                            if (!cleanPreview) Canvas(modifier = Modifier.fillMaxSize()) {
                                 if (snapGridEnabled) {
                                     val stepMm = 5.0
                                     var x = stepMm
@@ -437,7 +447,7 @@ fun EditorScreen(
 
                             // Render elements strictly in layer zIndex order (bottom → top)
                             renderedElements.forEach { el ->
-                                val isSelected = el.id == selectedElementId
+                                val isSelected = !cleanPreview && el.id == selectedElementId
                                 val leftPx = ((setup.bleedMm + el.xMm) * pxPerMmX).roundToInt()
                                 val topPx = ((setup.bleedMm + el.yMm) * pxPerMmY).roundToInt()
                                 val widthDp = with(density) { (el.widthMm * pxPerMmX).toFloat().toDp() }
@@ -791,6 +801,14 @@ fun EditorScreen(
                                 onClick = { activeToolPanel = if (activeToolPanel == "rotate") null else "rotate" },
                                 dense = true
                             )
+                            if (isSelectedTextEl) {
+                                VmChip(
+                                    label = stringResource(R.string.editor_tool_curve),
+                                    selected = activeToolPanel == "curve" || selectedElement.textStyle.curveAngleDeg != 0f,
+                                    onClick = { activeToolPanel = if (activeToolPanel == "curve") null else "curve" },
+                                    dense = true
+                                )
+                            }
                             VmChip(
                                 label = stringResource(R.string.editor_prop_lock),
                                 selected = false,
@@ -1005,6 +1023,40 @@ fun EditorScreen(
                                     value = deg.coerceIn(-180f, 180f),
                                     onValueChange = { v ->
                                         onUpdateElement(activeSide, selectedElement.copy(rotationDeg = v.roundToInt().toFloat()), false)
+                                    },
+                                    valueRange = -180f..180f
+                                )
+                            }
+                            "curve" -> if (isSelectedTextEl) {
+                                val curveDeg = selectedElement.textStyle.curveAngleDeg
+                                Spacer(modifier = Modifier.height(VmTokens.Space.sm))
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(VmTokens.Space.gap),
+                                    verticalArrangement = Arrangement.spacedBy(VmTokens.Space.gap)
+                                ) {
+                                    listOf(-90f to "-90°", 0f to "0°", 90f to "+90°", 180f to "+180°").forEach { (ang, lbl) ->
+                                        VmChip(
+                                            label = lbl,
+                                            selected = kotlin.math.abs(curveDeg - ang) < 1f,
+                                            onClick = {
+                                                onUpdateElement(
+                                                    activeSide,
+                                                    selectedElement.copy(textStyle = selectedElement.textStyle.copy(curveAngleDeg = ang)),
+                                                    true
+                                                )
+                                            },
+                                            dense = true
+                                        )
+                                    }
+                                }
+                                VmSlider(
+                                    value = curveDeg.coerceIn(-180f, 180f),
+                                    onValueChange = { v ->
+                                        onUpdateElement(
+                                            activeSide,
+                                            selectedElement.copy(textStyle = selectedElement.textStyle.copy(curveAngleDeg = v.roundToInt().toFloat())),
+                                            false
+                                        )
                                     },
                                     valueRange = -180f..180f
                                 )

@@ -35,19 +35,42 @@ object DataMergeEngine {
     fun extractDynamicFields(project: CardProject): List<DataFieldDef> {
         val seen = LinkedHashMap<String, DataFieldDef>()
         val allElements = project.frontElements + project.backElements
-        allElements.filter { it.type in DYNAMIC_ELEMENT_TYPES }.forEach { el ->
-            val rawKey = el.fieldMeta.key.trim().ifEmpty {
-                el.name.lowercase().replace(Regex("[^a-z0-9]+"), "_").trim('_')
-            }
-            if (rawKey.isNotEmpty() && !seen.containsKey(rawKey)) {
-                val isId = rawKey.equals("id", true) || rawKey.contains("roll", true) || rawKey.contains("emp", true)
-                seen[rawKey] = DataFieldDef(
-                    key = rawKey,
-                    label = el.fieldMeta.label.ifBlank { el.name },
-                    type = el.fieldMeta.type,
-                    required = el.fieldMeta.required || isId,
-                    isIdField = isId
-                )
+        val tokenRegex = Regex("\{\{\s*([^{}]+?)\s*\}\}")
+        allElements.forEach { el ->
+            // Extract inline {{token}} placeholders from ANY element (letters, resumes, notices, cards)
+            val combinedText = "${el.labelPrefix} ${el.text}"
+            val inlineTokens = tokenRegex.findAll(combinedText)
+                .map { it.groupValues[1].trim() }
+                .filter { it.isNotEmpty() }
+                .toList()
+            if (inlineTokens.isNotEmpty()) {
+                inlineTokens.forEach { rawTok ->
+                    val normKey = rawTok.lowercase().replace(Regex("[^a-z0-9\u0900-\u097F]+"), "_").trim('_')
+                    if (normKey.isNotEmpty() && !seen.containsKey(normKey)) {
+                        val isId = normKey.equals("id", true) || normKey.contains("roll", true) || normKey.contains("emp", true)
+                        seen[normKey] = DataFieldDef(
+                            key = normKey,
+                            label = rawTok,
+                            type = if (el.type == ElementType.PHOTO) FieldType.IMAGE else el.fieldMeta.type,
+                            required = isId,
+                            isIdField = isId
+                        )
+                    }
+                }
+            } else if (el.type in DYNAMIC_ELEMENT_TYPES) {
+                val rawKey = el.fieldMeta.key.trim().ifEmpty {
+                    el.name.lowercase().replace(Regex("[^a-z0-9\u0900-\u097F]+"), "_").trim('_')
+                }
+                if (rawKey.isNotEmpty() && !seen.containsKey(rawKey)) {
+                    val isId = rawKey.equals("id", true) || rawKey.contains("roll", true) || rawKey.contains("emp", true)
+                    seen[rawKey] = DataFieldDef(
+                        key = rawKey,
+                        label = el.fieldMeta.label.ifBlank { el.name },
+                        type = el.fieldMeta.type,
+                        required = el.fieldMeta.required || isId,
+                        isIdField = isId
+                    )
+                }
             }
         }
         if (seen.isEmpty()) {

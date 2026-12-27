@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
@@ -366,15 +367,40 @@ class CardExportRenderer(private val context: Context) {
                     HorizontalAlign.CENTER -> Layout.Alignment.ALIGN_CENTER
                     HorizontalAlign.END -> Layout.Alignment.ALIGN_OPPOSITE
                 }
-                val layoutW = rect.width().toInt().coerceAtLeast(1)
-                val staticLayout = StaticLayout.Builder.obtain(raw, 0, raw.length, tp, layoutW)
-                    .setAlignment(align)
-                    .setMaxLines(el.textStyle.maxLines.coerceAtLeast(1))
-                    .build()
-                canvas.save()
-                canvas.translate(rect.left, rect.top)
-                staticLayout.draw(canvas)
-                canvas.restore()
+                val curveDeg = el.textStyle.curveAngleDeg
+                if (kotlin.math.abs(curveDeg) >= 2f && raw.isNotBlank()) {
+                    val arcPath = Path()
+                    val arcRect = RectF(
+                        rect.left,
+                        rect.top,
+                        rect.right,
+                        rect.top + rect.height().coerceAtLeast(rect.width() * 0.4f) * 2f
+                    )
+                    if (curveDeg > 0f) {
+                        arcPath.addArc(arcRect, 180f + (180f - curveDeg) / 2f, curveDeg)
+                    } else {
+                        val absDeg = kotlin.math.abs(curveDeg)
+                        arcPath.addArc(arcRect, (180f - absDeg) / 2f, absDeg)
+                    }
+                    tp.textAlign = when (el.textStyle.horizontalAlign) {
+                        HorizontalAlign.START -> Paint.Align.LEFT
+                        HorizontalAlign.CENTER -> Paint.Align.CENTER
+                        HorizontalAlign.END -> Paint.Align.RIGHT
+                    }
+                    canvas.save()
+                    canvas.drawTextOnPath(raw, arcPath, 0f, textPx * 0.35f, tp)
+                    canvas.restore()
+                } else {
+                    val layoutW = rect.width().toInt().coerceAtLeast(1)
+                    val staticLayout = StaticLayout.Builder.obtain(raw, 0, raw.length, tp, layoutW)
+                        .setAlignment(align)
+                        .setMaxLines(el.textStyle.maxLines.coerceAtLeast(1))
+                        .build()
+                    canvas.save()
+                    canvas.translate(rect.left, rect.top)
+                    staticLayout.draw(canvas)
+                    canvas.restore()
+                }
             }
             else -> Unit
         }

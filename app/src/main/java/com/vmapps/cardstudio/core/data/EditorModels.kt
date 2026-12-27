@@ -72,7 +72,8 @@ data class TextStyleConfig(
     val letterSpacing: Float = 0f,
     val overflowMode: OverflowMode = OverflowMode.SHRINK_TO_FIT,
     val minFontSizePt: Float = 5f,
-    val maxLines: Int = 2
+    val maxLines: Int = 2,
+    val curveAngleDeg: Float = 0f
 )
 
 @Serializable
