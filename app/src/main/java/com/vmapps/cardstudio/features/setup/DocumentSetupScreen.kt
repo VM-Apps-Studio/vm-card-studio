@@ -179,7 +179,7 @@ fun DocumentSetupScreen(
                 saveText = stringResource(R.string.action_save),
                 cancelText = stringResource(R.string.action_cancel),
                 saveEnabled = formValid,
-                statusText = statusText,
+                statusText = if (saveStatus == SaveStatus.ERROR) statusText else null,
                 statusIsError = saveStatus == SaveStatus.ERROR,
                 onCancel = onBack,
                 onSave = {
@@ -414,7 +414,7 @@ fun DocumentSetupScreen(
                             modifier = Modifier
                                 .size(VmTokens.Size.iconMd)
                                 .clip(CircleShape)
-                                .background(parseVmHexColor(activeBg.solidColorHex))
+                                .background(parseVmHexColor(activeBg.solidColorHex, MaterialTheme.colorScheme.surfaceContainerLowest))
                                 .border(
                                     width = VmTokens.Stroke.hairline,
                                     color = MaterialTheme.colorScheme.outlineVariant,

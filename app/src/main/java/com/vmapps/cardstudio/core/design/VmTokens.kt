@@ -156,6 +156,11 @@ object VmTokens {
 
     object Size {
         val micro = 30.dp
+        val handlePillW = 5.dp
+        val handlePillH = 18.dp
+        val handleCornerDot = 11.dp
+        val handleTouchBox = 28.dp
+        val handleOutset = 14.dp
         val denseChip = 32.dp
         val chip = 34.dp
         val iconBtn = 36.dp

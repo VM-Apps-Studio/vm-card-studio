@@ -4,8 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Text
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -17,10 +17,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import com.vmapps.cardstudio.R
 import com.vmapps.cardstudio.core.data.CardElement
 import com.vmapps.cardstudio.core.design.VmBottomSheet
-import com.vmapps.cardstudio.core.design.VmCompactField
+import com.vmapps.cardstudio.core.design.VmCompactFieldValue
 import com.vmapps.cardstudio.core.design.VmGhostButton
 import com.vmapps.cardstudio.core.design.VmPrimaryButton
 import com.vmapps.cardstudio.core.design.VmTokens
@@ -32,12 +34,20 @@ fun EditorInlineTextSheet(
     onDismiss: () -> Unit,
     onSave: (String) -> Unit
 ) {
-    var draft by remember(element.id) { mutableStateOf(element.text) }
+    var draft by remember(element.id, element.text) {
+        mutableStateOf(
+            TextFieldValue(
+                text = element.text,
+                selection = TextRange(element.text.length)
+            )
+        )
+    }
     val focusRequester = remember { FocusRequester() }
 
     LaunchedEffect(element.id) {
         delay(VmTokens.Motion.fastMs.toLong())
         runCatching { focusRequester.requestFocus() }
+        draft = draft.copy(selection = TextRange(draft.text.length))
     }
 
     VmBottomSheet(
@@ -53,7 +63,7 @@ fun EditorInlineTextSheet(
                 VmGhostButton(stringResource(R.string.action_cancel), onDismiss)
                 VmPrimaryButton(
                     text = stringResource(R.string.action_done),
-                    onClick = { onSave(draft) }
+                    onClick = { onSave(draft.text) }
                 )
             }
         }
@@ -64,7 +74,7 @@ fun EditorInlineTextSheet(
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            VmCompactField(
+            VmCompactFieldValue(
                 value = draft,
                 onValueChange = { draft = it },
                 placeholder = element.name,

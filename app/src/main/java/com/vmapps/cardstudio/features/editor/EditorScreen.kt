@@ -67,6 +67,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -421,6 +422,14 @@ fun EditorScreen(
                                 var resizeRightPx by remember(el.id) { mutableFloatStateOf(0f) }
                                 var resizeBottomPx by remember(el.id) { mutableFloatStateOf(0f) }
 
+                                // Always read freshest element & canvas state inside pointerInput
+                                // so dragging/resizing never reverts renamed text, styles, or colors.
+                                val currentEl by rememberUpdatedState(el)
+                                val currentActiveSide by rememberUpdatedState(activeSide)
+                                val currentSnapGrid by rememberUpdatedState(snapGridEnabled)
+                                val currentPxPerMmX by rememberUpdatedState(pxPerMmX)
+                                val currentPxPerMmY by rememberUpdatedState(pxPerMmY)
+
                                 val isTextEl = el.type in setOf(
                                     ElementType.STATIC_TEXT,
                                     ElementType.DYNAMIC_FIELD,
@@ -441,35 +450,42 @@ fun EditorScreen(
                                     el.copy(textStyle = el.textStyle.copy(fontSizePt = (el.textStyle.fontSizePt * liveScale).coerceIn(4f, 96f)))
                                 } else el
 
+                                val handleOutsetPx = with(density) { VmTokens.Size.handleOutset.roundToPx() }
+
                                 Box(
                                     modifier = Modifier
-                                        .offset {
-                                            IntOffset(
-                                                (leftPx + dragAccumX + resizeLeftPx).roundToInt(),
-                                                (topPx + dragAccumY).roundToInt()
-                                            )
-                                        }
+                                        .offset { IntOffset(leftPx, topPx) }
                                         .size(width = liveWidthDp, height = liveHeightDp)
-                                        .graphicsLayer(rotationZ = el.rotationDeg)
-                                        .pointerInput(el.id, el.locked, snapGridEnabled) {
+                                        .graphicsLayer {
+                                            // GPU-only translation avoids layout hitbox feedback loop / runaway jumps
+                                            translationX = dragAccumX + resizeLeftPx
+                                            translationY = dragAccumY
+                                            rotationZ = currentEl.rotationDeg
+                                        }
+                                        .pointerInput(el.id) {
                                             detectDragGestures(
                                                 onDragStart = {
-                                                    onSelectElement(el.id)
+                                                    onSelectElement(currentEl.id)
+                                                    dragAccumX = 0f
+                                                    dragAccumY = 0f
+                                                },
+                                                onDragCancel = {
                                                     dragAccumX = 0f
                                                     dragAccumY = 0f
                                                 },
                                                 onDragEnd = {
-                                                    if (!el.locked) {
-                                                        val dxMm = dragAccumX / pxPerMmX
-                                                        val dyMm = dragAccumY / pxPerMmY
+                                                    val latest = currentEl
+                                                    if (!latest.locked) {
+                                                        val dxMm = dragAccumX / currentPxPerMmX
+                                                        val dyMm = dragAccumY / currentPxPerMmY
                                                         if (dxMm != 0f || dyMm != 0f) {
                                                             val moved = EditorEngine.moveElement(
-                                                                element = el,
-                                                                targetXMm = el.xMm + dxMm,
-                                                                targetYMm = el.yMm + dyMm,
-                                                                snapGridMm = if (snapGridEnabled) EditorEngine.DEFAULT_GRID_MM else null
+                                                                element = latest,
+                                                                targetXMm = latest.xMm + dxMm,
+                                                                targetYMm = latest.yMm + dyMm,
+                                                                snapGridMm = if (currentSnapGrid) EditorEngine.DEFAULT_GRID_MM else null
                                                             )
-                                                            onUpdateElement(activeSide, moved, true)
+                                                            onUpdateElement(currentActiveSide, moved, true)
                                                         }
                                                     }
                                                     dragAccumX = 0f
@@ -477,17 +493,18 @@ fun EditorScreen(
                                                 }
                                             ) { change, dragAmount ->
                                                 change.consume()
-                                                if (!el.locked) {
+                                                if (!currentEl.locked) {
                                                     dragAccumX += dragAmount.x
                                                     dragAccumY += dragAmount.y
                                                 }
                                             }
                                         }
                                         .combinedClickable(
-                                            onClick = { onSelectElement(el.id) },
+                                            onClick = { onSelectElement(currentEl.id) },
                                             onDoubleClick = {
-                                                onSelectElement(el.id)
-                                                if (isTextEl) inlineEditElement = el
+                                                val latest = currentEl
+                                                onSelectElement(latest.id)
+                                                if (isTextEl) inlineEditElement = latest
                                             }
                                         )
                                 ) {
@@ -497,20 +514,20 @@ fun EditorScreen(
                                     )
 
                                     if (isSelected && !el.locked) {
-                                        // Right side handle: resize width ONLY (keeps font size intact)
+                                        // Right edge pill handle (width only, sleek outside edge)
                                         Box(
+                                            contentAlignment = Alignment.Center,
                                             modifier = Modifier
                                                 .align(Alignment.CenterEnd)
-                                                .offset { IntOffset(with(density) { VmTokens.Space.xs.roundToPx() }, 0) }
-                                                .size(VmTokens.Size.iconSm)
-                                                .clip(CircleShape)
-                                                .background(MaterialTheme.colorScheme.primary)
-                                                .border(VmTokens.Stroke.hairline, MaterialTheme.colorScheme.surfaceContainerLowest, CircleShape)
+                                                .offset { IntOffset(handleOutsetPx, 0) }
+                                                .size(VmTokens.Size.handleTouchBox)
                                                 .pointerInput(el.id) {
                                                     detectDragGestures(
+                                                        onDragCancel = { resizeRightPx = 0f },
                                                         onDragEnd = {
-                                                            val newW = (el.widthMm + resizeRightPx / pxPerMmX).coerceAtLeast(6.0)
-                                                            onUpdateElement(activeSide, el.copy(widthMm = newW), true)
+                                                            val latest = currentEl
+                                                            val newW = (latest.widthMm + resizeRightPx / currentPxPerMmX).coerceAtLeast(6.0)
+                                                            onUpdateElement(currentActiveSide, latest.copy(widthMm = newW), true)
                                                             resizeRightPx = 0f
                                                         }
                                                     ) { change, dragAmount ->
@@ -518,24 +535,36 @@ fun EditorScreen(
                                                         resizeRightPx += dragAmount.x
                                                     }
                                                 }
-                                        )
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(width = VmTokens.Size.handlePillW, height = VmTokens.Size.handlePillH)
+                                                    .clip(RoundedCornerShape(VmTokens.Radius.pill))
+                                                    .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+                                                    .border(
+                                                        width = VmTokens.Stroke.focus,
+                                                        color = MaterialTheme.colorScheme.primary,
+                                                        shape = RoundedCornerShape(VmTokens.Radius.pill)
+                                                    )
+                                            )
+                                        }
 
-                                        // Left side handle: resize width ONLY from left edge
+                                        // Left edge pill handle (width only from left edge, never covers text)
                                         Box(
+                                            contentAlignment = Alignment.Center,
                                             modifier = Modifier
                                                 .align(Alignment.CenterStart)
-                                                .offset { IntOffset(-with(density) { VmTokens.Space.xs.roundToPx() }, 0) }
-                                                .size(VmTokens.Size.iconSm)
-                                                .clip(CircleShape)
-                                                .background(MaterialTheme.colorScheme.primary)
-                                                .border(VmTokens.Stroke.hairline, MaterialTheme.colorScheme.surfaceContainerLowest, CircleShape)
+                                                .offset { IntOffset(-handleOutsetPx, 0) }
+                                                .size(VmTokens.Size.handleTouchBox)
                                                 .pointerInput(el.id) {
                                                     detectDragGestures(
+                                                        onDragCancel = { resizeLeftPx = 0f },
                                                         onDragEnd = {
-                                                            val dxMm = resizeLeftPx / pxPerMmX
-                                                            val newW = (el.widthMm - dxMm).coerceAtLeast(6.0)
-                                                            val appliedDx = el.widthMm - newW
-                                                            onUpdateElement(activeSide, el.copy(xMm = el.xMm + appliedDx, widthMm = newW), true)
+                                                            val latest = currentEl
+                                                            val dxMm = resizeLeftPx / currentPxPerMmX
+                                                            val newW = (latest.widthMm - dxMm).coerceAtLeast(6.0)
+                                                            val appliedDx = latest.widthMm - newW
+                                                            onUpdateElement(currentActiveSide, latest.copy(xMm = latest.xMm + appliedDx, widthMm = newW), true)
                                                             resizeLeftPx = 0f
                                                         }
                                                     ) { change, dragAmount ->
@@ -543,33 +572,45 @@ fun EditorScreen(
                                                         resizeLeftPx += dragAmount.x
                                                     }
                                                 }
-                                        )
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(width = VmTokens.Size.handlePillW, height = VmTokens.Size.handlePillH)
+                                                    .clip(RoundedCornerShape(VmTokens.Radius.pill))
+                                                    .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+                                                    .border(
+                                                        width = VmTokens.Stroke.focus,
+                                                        color = MaterialTheme.colorScheme.primary,
+                                                        shape = RoundedCornerShape(VmTokens.Radius.pill)
+                                                    )
+                                            )
+                                        }
 
-                                        // Bottom-right corner handle: scale box + font size proportionally!
+                                        // Bottom-right corner dot handle (proportional box + font scaling)
                                         Box(
+                                            contentAlignment = Alignment.Center,
                                             modifier = Modifier
                                                 .align(Alignment.BottomEnd)
-                                                .offset {
-                                                    val shift = with(density) { VmTokens.Space.xs.roundToPx() }
-                                                    IntOffset(shift, shift)
-                                                }
-                                                .size(VmTokens.Size.iconMd)
-                                                .clip(RoundedCornerShape(VmTokens.Space.xxs))
-                                                .background(MaterialTheme.colorScheme.primary)
-                                                .border(VmTokens.Stroke.hairline, MaterialTheme.colorScheme.surfaceContainerLowest, RoundedCornerShape(VmTokens.Space.xxs))
+                                                .offset { IntOffset(handleOutsetPx, handleOutsetPx) }
+                                                .size(VmTokens.Size.handleTouchBox)
                                                 .pointerInput(el.id) {
                                                     detectDragGestures(
+                                                        onDragCancel = {
+                                                            resizeRightPx = 0f
+                                                            resizeBottomPx = 0f
+                                                        },
                                                         onDragEnd = {
-                                                            val newW = (el.widthMm + resizeRightPx / pxPerMmX).coerceAtLeast(6.0)
-                                                            val newH = (el.heightMm + resizeBottomPx / pxPerMmY).coerceAtLeast(4.0)
-                                                            val ratioScale = (newW / el.widthMm).toFloat().coerceIn(0.4f, 4.0f)
-                                                            val newPt = (el.textStyle.fontSizePt * ratioScale).coerceIn(4f, 96f)
+                                                            val latest = currentEl
+                                                            val newW = (latest.widthMm + resizeRightPx / currentPxPerMmX).coerceAtLeast(6.0)
+                                                            val newH = (latest.heightMm + resizeBottomPx / currentPxPerMmY).coerceAtLeast(4.0)
+                                                            val ratioScale = (newW / latest.widthMm).toFloat().coerceIn(0.4f, 4.0f)
+                                                            val newPt = (latest.textStyle.fontSizePt * ratioScale).coerceIn(4f, 96f)
                                                             onUpdateElement(
-                                                                activeSide,
-                                                                el.copy(
+                                                                currentActiveSide,
+                                                                latest.copy(
                                                                     widthMm = newW,
                                                                     heightMm = newH,
-                                                                    textStyle = el.textStyle.copy(fontSizePt = newPt)
+                                                                    textStyle = latest.textStyle.copy(fontSizePt = newPt)
                                                                 ),
                                                                 true
                                                             )
@@ -582,7 +623,19 @@ fun EditorScreen(
                                                         resizeBottomPx += dragAmount.y
                                                     }
                                                 }
-                                        )
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(VmTokens.Size.handleCornerDot)
+                                                    .clip(CircleShape)
+                                                    .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+                                                    .border(
+                                                        width = VmTokens.Stroke.focus,
+                                                        color = MaterialTheme.colorScheme.primary,
+                                                        shape = CircleShape
+                                                    )
+                                            )
+                                        }
                                     }
                                 }
                             }

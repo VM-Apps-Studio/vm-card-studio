@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import com.vmapps.cardstudio.R
 
 /**
@@ -196,4 +197,60 @@ fun VmSearchField(
             null
         }
     )
+}
+
+@Composable
+fun VmCompactFieldValue(
+    value: TextFieldValue,
+    onValueChange: (TextFieldValue) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+    singleLine: Boolean = true,
+    keyboardType: KeyboardType = KeyboardType.Text,
+    isError: Boolean = false
+) {
+    val cs = MaterialTheme.colorScheme
+    val interactionSource = remember { MutableInteractionSource() }
+    val isFocused by interactionSource.collectIsFocusedAsState()
+    val border = when {
+        isError -> BorderStroke(VmTokens.Stroke.focus, cs.error)
+        isFocused -> BorderStroke(VmTokens.Stroke.focus, cs.primary.copy(alpha = VmTokens.Alpha.focusBorder))
+        else -> null
+    }
+    val elevation = if (isFocused) VmTokens.Elevation.inputFocused else VmTokens.Elevation.inputUnfocused
+
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(VmTokens.Size.compactInput),
+        shape = RoundedCornerShape(VmTokens.Radius.md),
+        color = vmInputContainerColor(),
+        border = border,
+        shadowElevation = elevation
+    ) {
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            singleLine = singleLine,
+            interactionSource = interactionSource,
+            keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+            textStyle = MaterialTheme.typography.bodyMedium.copy(color = cs.onSurface),
+            cursorBrush = SolidColor(cs.primary),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = VmTokens.Space.md, vertical = VmTokens.Space.sm),
+            decorationBox = { innerTextField ->
+                Box(contentAlignment = Alignment.CenterStart) {
+                    if (value.text.isEmpty()) {
+                        Text(
+                            text = placeholder,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = cs.onSurfaceVariant.copy(alpha = 0.65f)
+                        )
+                    }
+                    innerTextField()
+                }
+            }
+        )
+    }
 }
