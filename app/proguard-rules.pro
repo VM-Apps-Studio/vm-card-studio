@@ -1,0 +1,3 @@
+-keepattributes *Annotation*, Signature, InnerClasses, EnclosingMethod
+-keepclassmembers class com.vmapps.cardstudio.core.data.** { *; }
+-keep class kotlinx.serialization.** { *; }

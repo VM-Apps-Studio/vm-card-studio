@@ -1,0 +1,654 @@
+package com.vmapps.cardstudio.features.editor
+
+import android.graphics.Bitmap
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Redo
+import androidx.compose.material.icons.automirrored.outlined.Undo
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.ArrowDownward
+import androidx.compose.material.icons.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.ArrowForward
+import androidx.compose.material.icons.outlined.ArrowUpward
+import androidx.compose.material.icons.outlined.FileDownload
+import androidx.compose.material.icons.outlined.FileUpload
+import androidx.compose.material.icons.outlined.GridOn
+import androidx.compose.material.icons.outlined.Layers
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.QrCode2
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.ViewQuilt
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.sp
+import com.vmapps.cardstudio.R
+import com.vmapps.cardstudio.core.data.BackgroundFitMode
+import com.vmapps.cardstudio.core.data.CardElement
+import com.vmapps.cardstudio.core.data.CardProject
+import com.vmapps.cardstudio.core.data.ElementType
+import com.vmapps.cardstudio.core.data.HorizontalAlign
+import com.vmapps.cardstudio.core.data.PageSide
+import com.vmapps.cardstudio.core.data.PhotoShape
+import com.vmapps.cardstudio.core.design.VmChip
+import com.vmapps.cardstudio.core.design.VmEmptyState
+import com.vmapps.cardstudio.core.design.VmIconButton
+import com.vmapps.cardstudio.core.design.VmScreenScaffold
+import com.vmapps.cardstudio.core.design.VmSecondaryButton
+import com.vmapps.cardstudio.core.design.VmSectionCard
+import com.vmapps.cardstudio.core.design.VmSegmentedControl
+import com.vmapps.cardstudio.core.design.VmSlider
+import com.vmapps.cardstudio.core.design.VmStatusBanner
+import com.vmapps.cardstudio.core.design.VmTokens
+import com.vmapps.cardstudio.core.design.parseVmHexColor
+import com.vmapps.cardstudio.core.design.vmWarningColor
+import com.vmapps.cardstudio.core.design.vmWarningContainerColor
+import com.vmapps.cardstudio.core.engine.AlignEdge
+import com.vmapps.cardstudio.core.engine.EditorEngine
+import kotlin.math.roundToInt
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun EditorScreen(
+    project: CardProject?,
+    selectedElementId: String?,
+    canUndo: Boolean,
+    canRedo: Boolean,
+    templateMessage: String?,
+    onClearTemplateMessage: () -> Unit,
+    loadBitmap: suspend (String, String?) -> Bitmap?,
+    onSelectElement: (String?) -> Unit,
+    onAddElement: (PageSide, ElementType, String) -> Unit,
+    onUpdateElement: (PageSide, CardElement, Boolean) -> Unit,
+    onMoveSelected: (PageSide, Double, Double, Double?) -> Unit,
+    onAlignElement: (PageSide, String, AlignEdge) -> Unit,
+    onLayerForward: (PageSide, String) -> Unit,
+    onLayerBackward: (PageSide, String) -> Unit,
+    onLayerToFront: (PageSide, String) -> Unit,
+    onLayerToBack: (PageSide, String) -> Unit,
+    onDuplicateElement: (PageSide, String, String) -> Unit,
+    onDeleteElement: (PageSide, String) -> Unit,
+    onUndo: () -> Unit,
+    onRedo: () -> Unit,
+    onExportTemplate: (CardProject, Uri) -> Unit,
+    onImportTemplate: (Uri) -> Unit,
+    onOpenSetup: () -> Unit
+) {
+    var selectedSide by remember { mutableStateOf(PageSide.FRONT) }
+    var snapGridEnabled by remember { mutableStateOf(true) }
+    var zoomFactor by remember { mutableFloatStateOf(1f) }
+    var showAddSheet by remember { mutableStateOf(false) }
+    var showLayersSheet by remember { mutableStateOf(false) }
+    var showPropsSheet by remember { mutableStateOf(false) }
+    var previewBitmap by remember { mutableStateOf<Bitmap?>(null) }
+
+    val activeSide = if (project?.setup?.doubleSided == true) selectedSide else PageSide.FRONT
+    val bgConfig = project?.backgroundFor(activeSide)
+
+    val exportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null && project != null) onExportTemplate(project, uri)
+    }
+
+    val importLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) onImportTemplate(uri)
+    }
+
+    LaunchedEffect(project?.id, activeSide, bgConfig?.localFileName) {
+        previewBitmap = if (project != null && bgConfig?.hasImage == true) {
+            loadBitmap(project.id, bgConfig.localFileName)
+        } else {
+            null
+        }
+    }
+
+    VmScreenScaffold(
+        title = stringResource(R.string.canvas_title),
+        subtitle = project?.name,
+        actions = {
+            if (project != null) {
+                VmIconButton(
+                    icon = Icons.AutoMirrored.Outlined.Undo,
+                    contentDescription = stringResource(R.string.editor_undo),
+                    enabled = canUndo,
+                    onClick = onUndo
+                )
+                VmIconButton(
+                    icon = Icons.AutoMirrored.Outlined.Redo,
+                    contentDescription = stringResource(R.string.editor_redo),
+                    enabled = canRedo,
+                    onClick = onRedo
+                )
+            }
+        }
+    ) { padding ->
+        if (project == null) {
+            VmEmptyState(
+                icon = Icons.Outlined.ViewQuilt,
+                title = stringResource(R.string.canvas_no_project_title),
+                subtitle = stringResource(R.string.canvas_no_project_sub),
+                actionLabel = stringResource(R.string.action_open_setup),
+                onAction = onOpenSetup,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+            )
+            return@VmScreenScaffold
+        }
+
+        val setup = project.setup
+        val sideElements = project.elementsFor(activeSide)
+        val renderedElements = remember(sideElements) { EditorEngine.sortedForRender(sideElements) }
+        val selectedElement = sideElements.firstOrNull { it.id == selectedElementId }
+        val ratio = (setup.totalWidthMm / setup.totalHeightMm).toFloat().coerceIn(0.4f, 2.5f)
+        val trimColor = MaterialTheme.colorScheme.primary
+        val safeColor = MaterialTheme.colorScheme.tertiary
+        val gridColor = MaterialTheme.colorScheme.outlineVariant
+        val copySuffix = stringResource(R.string.home_copy_suffix)
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = VmTokens.Space.lg, vertical = VmTokens.Space.xs),
+            verticalArrangement = Arrangement.spacedBy(VmTokens.Space.sm)
+        ) {
+            if (templateMessage != null) {
+                VmStatusBanner(
+                    icon = Icons.Outlined.Layers,
+                    message = templateMessage,
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.clickable { onClearTemplateMessage() }
+                )
+            }
+
+            if (setup.doubleSided) {
+                val frontLabel = stringResource(R.string.bg_side_front)
+                val backLabel = stringResource(R.string.bg_side_back)
+                VmSegmentedControl(
+                    options = listOf(PageSide.FRONT, PageSide.BACK),
+                    selectedOption = activeSide,
+                    onOptionSelected = {
+                        selectedSide = it
+                        onSelectElement(null)
+                    },
+                    labelProvider = { if (it == PageSide.FRONT) frontLabel else backLabel }
+                )
+            }
+
+            // Interactive Toolbar
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(VmTokens.Space.gap),
+                verticalArrangement = Arrangement.spacedBy(VmTokens.Space.gap)
+            ) {
+                VmChip(
+                    label = stringResource(R.string.editor_add_element),
+                    selected = true,
+                    leadingIcon = Icons.Outlined.Add,
+                    onClick = { showAddSheet = true }
+                )
+                VmChip(
+                    label = stringResource(R.string.editor_layer_count, sideElements.size),
+                    selected = false,
+                    leadingIcon = Icons.Outlined.Layers,
+                    onClick = { showLayersSheet = true }
+                )
+                VmChip(
+                    label = stringResource(R.string.editor_properties),
+                    selected = false,
+                    leadingIcon = Icons.Outlined.Tune,
+                    onClick = { if (selectedElement != null) showPropsSheet = true else showLayersSheet = true }
+                )
+                VmChip(
+                    label = stringResource(R.string.editor_grid),
+                    selected = snapGridEnabled,
+                    leadingIcon = Icons.Outlined.GridOn,
+                    onClick = { snapGridEnabled = !snapGridEnabled },
+                    dense = true
+                )
+            }
+
+            // Canvas Card
+            VmSectionCard {
+                BoxWithConstraints(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(ratio)
+                        .graphicsLayer(scaleX = zoomFactor, scaleY = zoomFactor)
+                ) {
+                    val density = LocalDensity.current
+                    val canvasWidthPx = with(density) { maxWidth.toPx() }
+                    val canvasHeightPx = with(density) { maxHeight.toPx() }
+                    val pxPerMmX = (canvasWidthPx / setup.totalWidthMm).toFloat()
+                    val pxPerMmY = (canvasHeightPx / setup.totalHeightMm).toFloat()
+
+                    Surface(
+                        shape = RoundedCornerShape(VmTokens.Radius.sm),
+                        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                        shadowElevation = VmTokens.Elevation.card,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clickable { onSelectElement(null) }
+                    ) {
+                        Box(modifier = Modifier.fillMaxSize()) {
+                            // Locked background layer
+                            val bmp = previewBitmap
+                            if (bmp != null && bgConfig != null) {
+                                val scale = when (bgConfig.fitMode) {
+                                    BackgroundFitMode.FIT -> ContentScale.Fit
+                                    BackgroundFitMode.FILL -> ContentScale.Crop
+                                    BackgroundFitMode.STRETCH -> ContentScale.FillBounds
+                                    BackgroundFitMode.CROP -> ContentScale.Crop
+                                }
+                                Image(
+                                    bitmap = bmp.asImageBitmap(),
+                                    contentDescription = bgConfig.originalDisplayName,
+                                    contentScale = scale,
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .alpha(bgConfig.opacity.coerceIn(0f, 1f))
+                                )
+                            } else {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                                )
+                            }
+
+                            // Grid + bleed/trim/safe margin overlay
+                            Canvas(modifier = Modifier.fillMaxSize()) {
+                                if (snapGridEnabled) {
+                                    val stepMm = 5.0
+                                    var x = stepMm
+                                    while (x < setup.totalWidthMm) {
+                                        val px = (x * pxPerMmX).toFloat()
+                                        drawLine(gridColor.copy(alpha = 0.25f), Offset(px, 0f), Offset(px, size.height), strokeWidth = 1f)
+                                        x += stepMm
+                                    }
+                                    var y = stepMm
+                                    while (y < setup.totalHeightMm) {
+                                        val py = (y * pxPerMmY).toFloat()
+                                        drawLine(gridColor.copy(alpha = 0.25f), Offset(0f, py), Offset(size.width, py), strokeWidth = 1f)
+                                        y += stepMm
+                                    }
+                                }
+
+                                val trimLeft = (setup.bleedMm * pxPerMmX).toFloat()
+                                val trimTop = (setup.bleedMm * pxPerMmY).toFloat()
+                                val trimW = (setup.widthMm * pxPerMmX).toFloat()
+                                val trimH = (setup.heightMm * pxPerMmY).toFloat()
+                                drawRect(trimColor, Offset(trimLeft, trimTop), Size(trimW, trimH), style = Stroke(width = 2f))
+
+                                if (setup.safeMarginMm > 0.0) {
+                                    val sL = trimLeft + (setup.safeMarginMm * pxPerMmX).toFloat()
+                                    val sT = trimTop + (setup.safeMarginMm * pxPerMmY).toFloat()
+                                    val sW = (setup.safeWidthMm * pxPerMmX).toFloat()
+                                    val sH = (setup.safeHeightMm * pxPerMmY).toFloat()
+                                    drawRect(safeColor.copy(alpha = 0.6f), Offset(sL, sT), Size(sW, sH), style = Stroke(width = 1.5f))
+                                }
+                            }
+
+                            // Render elements strictly in layer zIndex order (bottom → top)
+                            renderedElements.forEach { el ->
+                                val isSelected = el.id == selectedElementId
+                                val leftPx = ((setup.bleedMm + el.xMm) * pxPerMmX).roundToInt()
+                                val topPx = ((setup.bleedMm + el.yMm) * pxPerMmY).roundToInt()
+                                val widthDp = with(density) { (el.widthMm * pxPerMmX).toFloat().toDp() }
+                                val heightDp = with(density) { (el.heightMm * pxPerMmY).toFloat().toDp() }
+
+                                var dragAccumX by remember(el.id) { mutableFloatStateOf(0f) }
+                                var dragAccumY by remember(el.id) { mutableFloatStateOf(0f) }
+
+                                Box(
+                                    modifier = Modifier
+                                        .offset { IntOffset(leftPx, topPx) }
+                                        .size(width = widthDp, height = heightDp)
+                                        .graphicsLayer(rotationZ = el.rotationDeg)
+                                        .pointerInput(el.id, el.locked, snapGridEnabled) {
+                                            detectDragGestures(
+                                                onDragStart = {
+                                                    onSelectElement(el.id)
+                                                    dragAccumX = 0f
+                                                    dragAccumY = 0f
+                                                },
+                                                onDragEnd = {
+                                                    if (!el.locked) {
+                                                        val dxMm = dragAccumX / pxPerMmX
+                                                        val dyMm = dragAccumY / pxPerMmY
+                                                        if (dxMm != 0f || dyMm != 0f) {
+                                                            val moved = EditorEngine.moveElement(
+                                                                element = el,
+                                                                targetXMm = el.xMm + dxMm,
+                                                                targetYMm = el.yMm + dyMm,
+                                                                snapGridMm = if (snapGridEnabled) EditorEngine.DEFAULT_GRID_MM else null
+                                                            )
+                                                            onUpdateElement(activeSide, moved, true)
+                                                        }
+                                                    }
+                                                    dragAccumX = 0f
+                                                    dragAccumY = 0f
+                                                }
+                                            ) { change, dragAmount ->
+                                                change.consume()
+                                                if (!el.locked) {
+                                                    dragAccumX += dragAmount.x
+                                                    dragAccumY += dragAmount.y
+                                                }
+                                            }
+                                        }
+                                        .clickable { onSelectElement(el.id) }
+                                ) {
+                                    ElementPreviewBody(
+                                        element = el,
+                                        isSelected = isSelected
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Zoom control
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = stringResource(R.string.editor_zoom_label, (zoomFactor * 100).roundToInt()),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.width(VmTokens.Space.md))
+                    VmSlider(
+                        value = zoomFactor,
+                        onValueChange = { zoomFactor = it },
+                        valueRange = 0.7f..1.4f,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+
+            // Locked warning or Nudge pad for selected element
+            if (selectedElement != null) {
+                if (selectedElement.locked) {
+                    VmStatusBanner(
+                        icon = Icons.Outlined.Lock,
+                        message = stringResource(R.string.editor_locked_notice),
+                        containerColor = vmWarningContainerColor(),
+                        contentColor = vmWarningColor()
+                    )
+                } else {
+                    VmSectionCard {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = "${selectedElement.name} · ${stringResource(R.string.editor_nudge_label)}",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
+                            val snap = if (snapGridEnabled) EditorEngine.DEFAULT_GRID_MM else null
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                VmIconButton(Icons.Outlined.ArrowBack, stringResource(R.string.editor_align_left), {
+                                    onMoveSelected(activeSide, -1.0, 0.0, snap)
+                                })
+                                VmIconButton(Icons.Outlined.ArrowUpward, stringResource(R.string.editor_align_top), {
+                                    onMoveSelected(activeSide, 0.0, -1.0, snap)
+                                })
+                                VmIconButton(Icons.Outlined.ArrowDownward, stringResource(R.string.editor_align_bottom), {
+                                    onMoveSelected(activeSide, 0.0, 1.0, snap)
+                                })
+                                VmIconButton(Icons.Outlined.ArrowForward, stringResource(R.string.editor_align_right), {
+                                    onMoveSelected(activeSide, 1.0, 0.0, snap)
+                                })
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Template Export / Import row
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(VmTokens.Space.sm)
+            ) {
+                VmSecondaryButton(
+                    text = stringResource(R.string.template_export),
+                    leadingIcon = Icons.Outlined.FileDownload,
+                    onClick = { exportLauncher.launch("${project.name.replace(" ", "_")}.vmcard") },
+                    modifier = Modifier.weight(1f)
+                )
+                VmSecondaryButton(
+                    text = stringResource(R.string.template_import),
+                    leadingIcon = Icons.Outlined.FileUpload,
+                    onClick = { importLauncher.launch(arrayOf("application/json", "application/octet-stream", "*/*")) },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(VmTokens.Space.md))
+        }
+    }
+
+    if (showAddSheet && project != null) {
+        AddElementSheet(
+            onDismiss = { showAddSheet = false },
+            onAdd = { type, label ->
+                showAddSheet = false
+                onAddElement(activeSide, type, label)
+            }
+        )
+    }
+
+    if (showLayersSheet && project != null) {
+        val sideElements = project.elementsFor(activeSide)
+        LayersSheet(
+            elements = sideElements,
+            selectedElementId = selectedElementId,
+            onDismiss = { showLayersSheet = false },
+            onSelect = { onSelectElement(it) },
+            onToggleVisible = { el -> onUpdateElement(activeSide, el.copy(visible = !el.visible), true) },
+            onToggleLock = { el -> onUpdateElement(activeSide, el.copy(locked = !el.locked), true) },
+            onForward = { onLayerForward(activeSide, it) },
+            onBackward = { onLayerBackward(activeSide, it) },
+            onToFront = { onLayerToFront(activeSide, it) },
+            onToBack = { onLayerToBack(activeSide, it) },
+            onDuplicate = { onDuplicateElement(activeSide, it, copySuffix) },
+            onDelete = { onDeleteElement(activeSide, it) },
+            onOpenProps = {
+                onSelectElement(it)
+                showLayersSheet = false
+                showPropsSheet = true
+            }
+        )
+    }
+
+    val propTarget = project?.elementsFor(activeSide)?.firstOrNull { it.id == selectedElementId }
+    if (showPropsSheet && project != null && propTarget != null) {
+        ElementPropertiesSheet(
+            element = propTarget,
+            onDismiss = { showPropsSheet = false },
+            onSave = { updated ->
+                showPropsSheet = false
+                onUpdateElement(activeSide, updated, true)
+            },
+            onAlign = { edge -> onAlignElement(activeSide, propTarget.id, edge) }
+        )
+    }
+}
+
+@Composable
+private fun ElementPreviewBody(
+    element: CardElement,
+    isSelected: Boolean
+) {
+    val cs = MaterialTheme.colorScheme
+    val fillCol = if (element.boxStyle.fillEnabled) {
+        parseVmHexColor(element.boxStyle.fillColorHex, cs.surfaceContainerHigh).copy(alpha = element.boxStyle.opacity)
+    } else {
+        cs.surface.copy(alpha = 0f)
+    }
+    val textCol = parseVmHexColor(element.textStyle.colorHex, cs.onSurface)
+    val shape = when (element.type) {
+        ElementType.PHOTO -> when (element.photoShape) {
+            PhotoShape.CIRCLE -> CircleShape
+            PhotoShape.ROUNDED -> RoundedCornerShape(VmTokens.Radius.sm)
+            PhotoShape.RECTANGLE -> RoundedCornerShape(VmTokens.Space.xxs - VmTokens.Space.xxs)
+        }
+        else -> RoundedCornerShape(VmTokens.Radius.sm)
+    }
+    val outlineColor = if (isSelected) cs.primary else cs.outlineVariant
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .clip(shape)
+            .background(fillCol)
+            .then(
+                if (isSelected) Modifier.background(cs.primary.copy(alpha = 0.08f)) else Modifier
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        when (element.type) {
+            ElementType.STATIC_TEXT,
+            ElementType.DYNAMIC_FIELD,
+            ElementType.LABEL_VALUE,
+            ElementType.AUTO_SERIAL,
+            ElementType.ISSUE_DATE -> {
+                val content = if (element.type == ElementType.LABEL_VALUE) {
+                    "${element.labelPrefix}${element.text}"
+                } else {
+                    element.text
+                }
+                val hAlign = when (element.textStyle.horizontalAlign) {
+                    HorizontalAlign.START -> TextAlign.Start
+                    HorizontalAlign.CENTER -> TextAlign.Center
+                    HorizontalAlign.END -> TextAlign.End
+                }
+                Text(
+                    text = content,
+                    color = textCol,
+                    fontSize = (element.textStyle.fontSizePt * 1.0f).sp,
+                    fontWeight = if (element.textStyle.bold) FontWeight.Bold else FontWeight.Normal,
+                    fontStyle = if (element.textStyle.italic) FontStyle.Italic else FontStyle.Normal,
+                    textDecoration = if (element.textStyle.underline) TextDecoration.Underline else TextDecoration.None,
+                    textAlign = hAlign,
+                    maxLines = element.textStyle.maxLines,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = VmTokens.Space.xxs)
+                )
+            }
+            ElementType.QR_CODE -> {
+                Icon(
+                    imageVector = Icons.Outlined.QrCode2,
+                    contentDescription = element.name,
+                    tint = textCol,
+                    modifier = Modifier.fillMaxSize().padding(VmTokens.Space.xxs)
+                )
+            }
+            ElementType.BARCODE_128 -> {
+                Text(
+                    text = "||| || ||| | |||",
+                    color = textCol,
+                    style = MaterialTheme.typography.labelSmall,
+                    maxLines = 1
+                )
+            }
+            else -> {
+                Text(
+                    text = element.name,
+                    color = cs.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+
+        if (isSelected || element.boxStyle.borderEnabled) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                drawRect(
+                    color = outlineColor,
+                    style = Stroke(width = if (isSelected) 3f else 1.5f)
+                )
+            }
+        }
+
+        if (element.locked) {
+            Icon(
+                imageVector = Icons.Outlined.Lock,
+                contentDescription = null,
+                tint = cs.primary,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .size(VmTokens.Size.iconSm - VmTokens.Space.xxs)
+            )
+        }
+    }
+}
