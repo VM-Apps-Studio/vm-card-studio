@@ -231,10 +231,8 @@
     <string name="settings_policy_title">दस्तावेज़ प्रतिबंध</string>
     <string name="settings_policy_sub">सरकारी पहचान पत्र (आधार, पैन, वोटर आईडी, पासपोर्ट, लाइसेंस) या प्रतीक चिह्न प्रतिबंधित हैं।</string>
     <string name="settings_section_about">परिचय</string>
-    <string name="settings_version_title">वर्ज़न</string>
     <string name="settings_region_title">क्षेत्र और इकाइयाँ</string>
     <string name="settings_region_sub">भारत · DD/MM/YYYY · Asia/Kolkata · mm</string>
-    <string name="settings_phase_info">Phase 7 — रिलीज़ (v0.7.0)</string>
     <!-- Navigation & Data (Phase 3) -->
     <string name="nav_data">डेटा</string>
     <string name="data_title">Excel और रिकॉर्ड्स</string>
@@ -307,12 +305,10 @@
     <string name="update_check_title">अपडेट जाँचें</string>
     <string name="update_check_sub">नए साइन्ड APK के लिए GitHub Releases जाँचें</string>
     <string name="update_available_title">नया अपडेट उपलब्ध है</string>
-    <string name="update_version_meta">वर्ज़न %1$s (बिल्ड %2$d)</string>
     <string name="update_download_now">डाउनलोड और अपडेट</string>
     <string name="update_install_now">इंस्टॉल करें</string>
     <string name="update_later">बाद में</string>
     <string name="update_downloading_title">अपडेट डाउनलोड हो रहा है…</string>
-    <string name="update_downloading_pct">%1$d%% डाउनलोड पूरा</string>
     <string name="update_up_to_date">आप पहले से ही नवीनतम वर्ज़न पर हैं।</string>
     <string name="update_error_msg">अपडेट जाँचने या डाउनलोड करने में त्रुटि: %1$s</string>
     <!-- Editor Phase A (v0.9.0) -->
@@ -335,4 +331,8 @@
     <string name="editor_style_target_fill">फ़िल रंग</string>
     <string name="editor_style_target_border">बॉर्डर रंग</string>
     <string name="editor_style_unlock">अनलॉक करें</string>
+    <string name="update_checking_msg">अपडेट की जाँच हो रही है…</string>
+    <string name="update_up_to_date_title">ऐप अपडेट है</string>
+    <string name="update_version_transition">v%1$s → v%2$s · बिल्ड %3$d</string>
+    <string name="settings_version_format">v%1$s · बिल्ड %2$d</string>
 </resources>

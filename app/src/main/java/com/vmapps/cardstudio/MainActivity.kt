@@ -354,6 +354,7 @@ private fun CardStudioRoot(
         onInstallOrDownload = { info ->
             scope.launch { updateManager.downloadAndInstall(info) }
         },
+        onCancelDownload = updateManager::cancelDownload,
         onDismiss = updateManager::dismiss
     )
 }

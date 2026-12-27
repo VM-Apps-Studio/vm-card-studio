@@ -29,24 +29,33 @@ data class RemoteUpdateInfo(
 sealed interface UpdateUiState {
     data object Idle : UpdateUiState
     data object Checking : UpdateUiState
-    data object UpToDate : UpdateUiState
+    data class UpToDate(val currentVersionName: String, val currentVersionCode: Int) : UpdateUiState
     data class UpdateAvailable(val info: RemoteUpdateInfo, val isCached: Boolean) : UpdateUiState
-    data class Downloading(val info: RemoteUpdateInfo, val progressPercent: Int) : UpdateUiState
+    data class Downloading(
+        val info: RemoteUpdateInfo,
+        val progressPercent: Int,
+        val downloadedBytes: Long = 0L,
+        val totalBytes: Long = 0L
+    ) : UpdateUiState
     data class Error(val message: String) : UpdateUiState
 }
 
 /**
  * Conflict-free VM App Auto-Updater:
- * 1) Fetches versions.json from VM-Apps-Studio/vm-app-releases.
- * 2) Downloads atomically (.part -> verified .apk via getPackageArchiveInfo()).
- * 3) Persists pending APK path in SharedPreferences and auto-launches in onResume().
- * 4) Never dismisses dialog when opening Unknown App Sources permission settings.
+ * 1) Fetches versions.json from VM-Apps-Studio/vm-app-releases with cache-busting.
+ * 2) Supports flexible schema keys and reports missing app entry clearly (never fakes UpToDate).
+ * 3) Downloads atomically (.part -> verified .apk via getPackageArchiveInfo()) with live MB progress & cancel.
+ * 4) Persists pending APK path in SharedPreferences and auto-launches in onResume().
+ * 5) Never dismisses dialog when opening Unknown App Sources permission settings.
  */
 class AppUpdateManager(private val context: Context) {
 
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     private val _state = MutableStateFlow<UpdateUiState>(UpdateUiState.Idle)
     val state: StateFlow<UpdateUiState> = _state.asStateFlow()
+
+    @Volatile
+    private var downloadCancelled = false
 
     private val updatesDir: File
         get() = File(context.cacheDir, "updates").apply { mkdirs() }
@@ -78,14 +87,18 @@ class AppUpdateManager(private val context: Context) {
 
         val result = withContext(Dispatchers.IO) {
             runCatching {
-                val conn = (URL(VERSIONS_JSON_URL).openConnection() as HttpURLConnection).apply {
+                val bustUrl = "$VERSIONS_JSON_URL?t=${System.currentTimeMillis()}"
+                val conn = (URL(bustUrl).openConnection() as HttpURLConnection).apply {
                     connectTimeout = 8000
                     readTimeout = 8000
                     requestMethod = "GET"
-                    setRequestProperty("Cache-Control", "no-cache")
+                    useCaches = false
+                    setRequestProperty("Cache-Control", "no-cache, no-store, must-revalidate")
+                    setRequestProperty("Pragma", "no-cache")
                 }
                 val code = conn.responseCode
                 if (code !in 200..299) {
+                    conn.disconnect()
                     throw IllegalStateException("HTTP $code")
                 }
                 val body = conn.inputStream.bufferedReader().use { it.readText() }
@@ -95,12 +108,27 @@ class AppUpdateManager(private val context: Context) {
         }
 
         result.onSuccess { info ->
-            if (info == null || info.versionCode <= BuildConfig.VERSION_CODE) {
-                clearPendingApk()
-                _state.value = if (silentIfUpToDate) UpdateUiState.Idle else UpdateUiState.UpToDate
-            } else {
-                val cached = isValidApk(apkFileFor(info))
-                _state.value = UpdateUiState.UpdateAvailable(info, isCached = cached)
+            when {
+                info == null -> {
+                    clearPendingApk()
+                    _state.value = if (silentIfUpToDate) {
+                        UpdateUiState.Idle
+                    } else {
+                        UpdateUiState.Error("Entry '$APP_KEY' not found in versions.json")
+                    }
+                }
+                info.versionCode <= BuildConfig.VERSION_CODE -> {
+                    clearPendingApk()
+                    _state.value = if (silentIfUpToDate) {
+                        UpdateUiState.Idle
+                    } else {
+                        UpdateUiState.UpToDate(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)
+                    }
+                }
+                else -> {
+                    val cached = isValidApk(apkFileFor(info))
+                    _state.value = UpdateUiState.UpdateAvailable(info, isCached = cached)
+                }
             }
         }.onFailure { err ->
             _state.value = if (silentIfUpToDate) {
@@ -113,13 +141,42 @@ class AppUpdateManager(private val context: Context) {
 
     private fun parseVersionInfo(rawJson: String): RemoteUpdateInfo? {
         val root = JSONObject(rawJson)
-        val appObj = root.optJSONObject(APP_KEY) ?: return null
-        val versionName = appObj.optString("versionName", appObj.optString("version", ""))
-        val versionCode = appObj.optInt("versionCode", appObj.optInt("build", 0))
-        val apkUrl = appObj.optString("apkUrl", appObj.optString("url", ""))
-        val changelog = appObj.optString("changelog", appObj.optString("notes", ""))
+        val appObj = root.optJSONObject(APP_KEY)
+            ?: root.optJSONObject("apps")?.optJSONObject(APP_KEY)
+            ?: return null
+
+        val versionName = listOf("versionName", "version_name", "version", "latestVersion")
+            .firstNotNullOfOrNull { key -> appObj.optString(key, "").takeIf { it.isNotBlank() } }
+            ?: ""
+
+        val versionCode = listOf("versionCode", "version_code", "build", "buildNumber", "latestBuild")
+            .firstNotNullOfOrNull { key ->
+                when (val v = appObj.opt(key)) {
+                    is Number -> v.toInt().takeIf { it > 0 }
+                    is String -> v.trim().toIntOrNull()?.takeIf { it > 0 }
+                    else -> null
+                }
+            } ?: 0
+
+        val apkUrl = listOf("apkUrl", "apk_url", "downloadUrl", "download_url", "url")
+            .firstNotNullOfOrNull { key -> appObj.optString(key, "").takeIf { it.isNotBlank() } }
+            ?: ""
+
+        val changelog = listOf("changelog", "notes", "releaseNotes", "release_notes")
+            .firstNotNullOfOrNull { key -> appObj.optString(key, "").takeIf { it.isNotBlank() } }
+            ?: ""
+
         if (apkUrl.isBlank() || versionCode <= 0) return null
-        return RemoteUpdateInfo(versionName, versionCode, apkUrl, changelog)
+        return RemoteUpdateInfo(
+            versionName = versionName.ifBlank { versionCode.toString() },
+            versionCode = versionCode,
+            apkUrl = apkUrl,
+            changelog = changelog
+        )
+    }
+
+    fun cancelDownload() {
+        downloadCancelled = true
     }
 
     suspend fun downloadAndInstall(info: RemoteUpdateInfo) {
@@ -130,8 +187,9 @@ class AppUpdateManager(private val context: Context) {
             return
         }
 
+        downloadCancelled = false
         val partFile = File(updatesDir, "${finalFile.name}.part")
-        _state.value = UpdateUiState.Downloading(info, 0)
+        _state.value = UpdateUiState.Downloading(info, 0, 0L, 0L)
 
         val dlResult = withContext(Dispatchers.IO) {
             runCatching {
@@ -142,22 +200,29 @@ class AppUpdateManager(private val context: Context) {
                 }
                 val code = conn.responseCode
                 if (code !in 200..299) {
+                    conn.disconnect()
                     throw IllegalStateException("Download HTTP $code")
                 }
-                val total = conn.contentLengthLong.coerceAtLeast(1L)
+                val total = conn.contentLengthLong.coerceAtLeast(0L)
                 var downloaded = 0L
                 conn.inputStream.use { input ->
                     FileOutputStream(partFile).use { output ->
                         val buf = ByteArray(16 * 1024)
                         var read: Int
-                        var lastPct = -1
+                        var lastEmitMs = 0L
                         while (input.read(buf).also { read = it } != -1) {
+                            if (downloadCancelled) {
+                                throw InterruptedException("CANCELLED")
+                            }
                             output.write(buf, 0, read)
                             downloaded += read
-                            val pct = ((downloaded * 100L) / total).toInt().coerceIn(0, 100)
-                            if (pct != lastPct) {
-                                lastPct = pct
-                                _state.value = UpdateUiState.Downloading(info, pct)
+                            val now = System.currentTimeMillis()
+                            if (now - lastEmitMs >= 100L || (total > 0L && downloaded >= total)) {
+                                lastEmitMs = now
+                                val pct = if (total > 0L) {
+                                    ((downloaded * 100L) / total).toInt().coerceIn(0, 100)
+                                } else 0
+                                _state.value = UpdateUiState.Downloading(info, pct, downloaded, total)
                             }
                         }
                         output.flush()
@@ -183,7 +248,11 @@ class AppUpdateManager(private val context: Context) {
             launchInstallOrPermission(apk)
         }.onFailure { err ->
             partFile.delete()
-            _state.value = UpdateUiState.Error(err.message ?: "Download failed")
+            if (err is InterruptedException || downloadCancelled) {
+                _state.value = UpdateUiState.UpdateAvailable(info, isCached = false)
+            } else {
+                _state.value = UpdateUiState.Error(err.message ?: "Download failed")
+            }
         }
     }
 

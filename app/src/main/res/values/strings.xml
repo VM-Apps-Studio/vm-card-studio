@@ -231,10 +231,8 @@
     <string name="settings_policy_title">Document Restrictions</string>
     <string name="settings_policy_sub">No government ID templates (Aadhaar, PAN, Voter ID, Passport, Driving Licence) or emblems.</string>
     <string name="settings_section_about">About</string>
-    <string name="settings_version_title">Version</string>
     <string name="settings_region_title">Region &amp; Units</string>
     <string name="settings_region_sub">India · DD/MM/YYYY · Asia/Kolkata · mm</string>
-    <string name="settings_phase_info">Phase 7 — Release</string>
     <!-- Navigation & Data (Phase 3) -->
     <string name="nav_data">Data</string>
     <string name="data_title">Excel &amp; Records</string>
@@ -307,12 +305,10 @@
     <string name="update_check_title">Check for Updates</string>
     <string name="update_check_sub">Check GitHub Releases for a newer signed APK</string>
     <string name="update_available_title">Update Available</string>
-    <string name="update_version_meta">Version %1$s (Build %2$d)</string>
     <string name="update_download_now">Download &amp; Update</string>
     <string name="update_install_now">Install Now</string>
     <string name="update_later">Later</string>
     <string name="update_downloading_title">Downloading Update…</string>
-    <string name="update_downloading_pct">Downloaded %1$d%%</string>
     <string name="update_up_to_date">You are already on the latest version.</string>
     <string name="update_error_msg">Could not check or download update: %1$s</string>
     <!-- Editor Phase A (v0.9.0) -->
@@ -335,4 +331,8 @@
     <string name="editor_style_target_fill">Fill Color</string>
     <string name="editor_style_target_border">Border Color</string>
     <string name="editor_style_unlock">Unlock</string>
+    <string name="update_checking_msg">Checking for updates…</string>
+    <string name="update_up_to_date_title">Up to Date</string>
+    <string name="update_version_transition">v%1$s → v%2$s · Build %3$d</string>
+    <string name="settings_version_format">v%1$s · Build %2$d</string>
 </resources>

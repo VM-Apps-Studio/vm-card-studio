@@ -231,8 +231,12 @@ fun SettingsScreen(
                 )
                 VmListRow(
                     icon = Icons.Outlined.Info,
-                    title = "${stringResource(R.string.settings_version_title)} ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
-                    subtitle = stringResource(R.string.settings_phase_info),
+                    title = stringResource(R.string.app_name),
+                    subtitle = stringResource(
+                        R.string.settings_version_format,
+                        BuildConfig.VERSION_NAME,
+                        BuildConfig.VERSION_CODE
+                    ),
                     isAccent = false
                 )
             }
