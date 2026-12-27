@@ -53,6 +53,7 @@ class ProjectStorage(private val context: Context) {
         runCatching {
             File(projectsDir, "$projectId.json").delete()
             File(assetsDir, projectId).deleteRecursively()
+            Unit
         }
     }
 

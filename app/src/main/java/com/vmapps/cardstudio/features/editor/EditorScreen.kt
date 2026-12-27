@@ -508,6 +508,7 @@ fun EditorScreen(
 
     if (showLayersSheet && project != null) {
         val sideElements = project.elementsFor(activeSide)
+        val copySuffix = stringResource(R.string.home_copy_suffix)
         LayersSheet(
             elements = sideElements,
             selectedElementId = selectedElementId,
