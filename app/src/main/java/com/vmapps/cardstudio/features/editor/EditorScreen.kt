@@ -890,7 +890,7 @@ fun EditorScreen(
                                 VmChip(
                                     label = stringResource(R.string.editor_tool_style),
                                     selected = activeToolPanel == "style",
-                                    leadingIcon = Icons.Outlined.FormatBold,
+                                    leadingIcon = Icons.Outlined.TextFields,
                                     onClick = { activeToolPanel = if (activeToolPanel == "style") null else "style" },
                                     dense = true
                                 )

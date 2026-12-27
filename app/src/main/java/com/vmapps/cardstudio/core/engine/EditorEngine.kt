@@ -291,40 +291,6 @@ object EditorEngine {
 
     private fun roundMm(value: Double): Double =
         (value * 100.0).roundToInt() / 100.0
-}
-
-/**
- * Immutable bounded undo/redo history stack.
- */
-class UndoRedoStack<T>(private val maxDepth: Int = 50) {
-    private val undoStack = ArrayDeque<T>()
-    private val redoStack = ArrayDeque<T>()
-
-    val canUndo: Boolean get() = undoStack.isNotEmpty()
-    val canRedo: Boolean get() = redoStack.isNotEmpty()
-
-    fun pushSnapshot(snapshot: T) {
-        if (undoStack.size >= maxDepth) undoStack.removeFirst()
-        undoStack.addLast(snapshot)
-        redoStack.clear()
-    }
-
-    fun undo(current: T): T? {
-        if (undoStack.isEmpty()) return null
-        redoStack.addLast(current)
-        return undoStack.removeLast()
-    }
-
-    fun redo(current: T): T? {
-        if (redoStack.isEmpty()) return null
-        undoStack.addLast(current)
-        return redoStack.removeLast()
-    }
-
-    fun clear() {
-        undoStack.clear()
-        redoStack.clear()
-    }
 
     /**
      * 1-tap Fit Box to Object: trims dead empty space around text, QR, barcode, photos, and tables
@@ -382,4 +348,40 @@ class UndoRedoStack<T>(private val maxDepth: Int = 50) {
             else -> el
         }
     }
+
+}
+
+/**
+ * Immutable bounded undo/redo history stack.
+ */
+class UndoRedoStack<T>(private val maxDepth: Int = 50) {
+    private val undoStack = ArrayDeque<T>()
+    private val redoStack = ArrayDeque<T>()
+
+    val canUndo: Boolean get() = undoStack.isNotEmpty()
+    val canRedo: Boolean get() = redoStack.isNotEmpty()
+
+    fun pushSnapshot(snapshot: T) {
+        if (undoStack.size >= maxDepth) undoStack.removeFirst()
+        undoStack.addLast(snapshot)
+        redoStack.clear()
+    }
+
+    fun undo(current: T): T? {
+        if (undoStack.isEmpty()) return null
+        redoStack.addLast(current)
+        return undoStack.removeLast()
+    }
+
+    fun redo(current: T): T? {
+        if (redoStack.isEmpty()) return null
+        undoStack.addLast(current)
+        return redoStack.removeLast()
+    }
+
+    fun clear() {
+        undoStack.clear()
+        redoStack.clear()
+    }
+
 }
