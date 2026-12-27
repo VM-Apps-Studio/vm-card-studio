@@ -220,15 +220,19 @@ fun HomeScreen(
 
     if (showNewDialog) {
         val defaultName = stringResource(R.string.home_new_default_name)
+        val candidateName = newProjectName.trim().ifEmpty { defaultName }
+        val isDuplicateName = projects.any { it.name.trim().equals(candidateName, ignoreCase = true) }
         VmDialog(
             title = stringResource(R.string.home_new_dialog_title),
             onDismissRequest = { showNewDialog = false },
             dismissText = stringResource(R.string.action_cancel),
             confirmText = stringResource(R.string.action_create),
+            confirmEnabled = !isDuplicateName,
             onConfirm = {
-                val finalName = newProjectName.trim().ifEmpty { defaultName }
-                showNewDialog = false
-                onCreateProject(finalName)
+                if (!isDuplicateName) {
+                    showNewDialog = false
+                    onCreateProject(candidateName)
+                }
             }
         ) {
             Text(
@@ -239,8 +243,16 @@ fun HomeScreen(
             VmCompactField(
                 value = newProjectName,
                 onValueChange = { newProjectName = it },
-                placeholder = stringResource(R.string.home_new_name_hint)
+                placeholder = stringResource(R.string.home_new_name_hint),
+                isError = isDuplicateName
             )
+            if (isDuplicateName) {
+                Text(
+                    text = stringResource(R.string.project_name_duplicate),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
         }
     }
 

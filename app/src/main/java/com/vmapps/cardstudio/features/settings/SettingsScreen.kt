@@ -15,7 +15,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Backup
 import androidx.compose.material.icons.outlined.DeleteForever
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Policy
 import androidx.compose.material.icons.outlined.Public
@@ -219,7 +218,11 @@ fun SettingsScreen(
                 VmListRow(
                     icon = Icons.Outlined.SystemUpdate,
                     title = stringResource(R.string.update_check_title),
-                    subtitle = stringResource(R.string.update_check_sub),
+                    subtitle = stringResource(
+                        R.string.update_check_sub_with_version,
+                        BuildConfig.VERSION_NAME,
+                        BuildConfig.VERSION_CODE
+                    ),
                     onClick = onCheckForUpdates,
                     showDividerAfter = true
                 )
@@ -227,16 +230,6 @@ fun SettingsScreen(
                     icon = Icons.Outlined.Public,
                     title = stringResource(R.string.settings_region_title),
                     subtitle = stringResource(R.string.settings_region_sub),
-                    showDividerAfter = true
-                )
-                VmListRow(
-                    icon = Icons.Outlined.Info,
-                    title = stringResource(R.string.app_name),
-                    subtitle = stringResource(
-                        R.string.settings_version_format,
-                        BuildConfig.VERSION_NAME,
-                        BuildConfig.VERSION_CODE
-                    ),
                     isAccent = false
                 )
             }

@@ -242,10 +242,12 @@ private fun CardStudioRoot(
                 composable(AppDestination.SETUP.route) {
                     DocumentSetupScreen(
                         project = activeProject,
+                        existingProjectNames = projects.map { it.name.trim() }.toSet(),
                         saveStatus = saveStatus,
                         importError = importError,
                         onClearImportError = vm::clearImportError,
                         onSaveProject = { vm.saveProject(it, pushUndo = true) },
+                        onSaved = { navigateTab(AppDestination.CANVAS) },
                         onImportBackground = { projectId, side, uri, existing ->
                             vm.importBackground(projectId, side, uri, existing, bgErrorMessage)
                         },

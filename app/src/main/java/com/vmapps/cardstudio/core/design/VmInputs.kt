@@ -100,16 +100,17 @@ fun VmCompactField(
     modifier: Modifier = Modifier,
     singleLine: Boolean = true,
     keyboardType: KeyboardType = KeyboardType.Text,
+    isError: Boolean = false,
     leadingIcon: (@Composable () -> Unit)? = null,
     trailingIcon: (@Composable () -> Unit)? = null
 ) {
     val cs = MaterialTheme.colorScheme
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
-    val border = if (isFocused) {
-        BorderStroke(VmTokens.Stroke.focus, cs.primary.copy(alpha = VmTokens.Alpha.focusBorder))
-    } else {
-        null
+    val border = when {
+        isError -> BorderStroke(VmTokens.Stroke.focus, cs.error)
+        isFocused -> BorderStroke(VmTokens.Stroke.focus, cs.primary.copy(alpha = VmTokens.Alpha.focusBorder))
+        else -> null
     }
     val elevation = if (isFocused) VmTokens.Elevation.inputFocused else VmTokens.Elevation.inputUnfocused
 

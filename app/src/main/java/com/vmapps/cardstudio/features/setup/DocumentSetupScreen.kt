@@ -3,7 +3,10 @@ package com.vmapps.cardstudio.features.setup
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -13,12 +16,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Straighten
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.MaterialTheme
@@ -31,6 +37,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -59,7 +66,9 @@ import com.vmapps.cardstudio.core.design.VmTextField
 import com.vmapps.cardstudio.core.design.VmTokens
 import com.vmapps.cardstudio.core.design.VmValidators
 import com.vmapps.cardstudio.core.design.vmWarningColor
+import com.vmapps.cardstudio.core.design.parseVmHexColor
 import com.vmapps.cardstudio.core.design.vmWarningContainerColor
+import com.vmapps.cardstudio.features.editor.BgColorPickerSheet
 import com.vmapps.cardstudio.core.engine.BackgroundAnalyzer
 import com.vmapps.cardstudio.core.engine.DocumentPresets
 import com.vmapps.cardstudio.core.engine.UnitConverter
@@ -69,10 +78,12 @@ import kotlin.math.roundToInt
 @Composable
 fun DocumentSetupScreen(
     project: CardProject?,
+    existingProjectNames: Set<String>,
     saveStatus: SaveStatus,
     importError: String?,
     onClearImportError: () -> Unit,
     onSaveProject: (CardProject) -> Unit,
+    onSaved: () -> Unit,
     onImportBackground: (String, PageSide, Uri, BackgroundConfig) -> Unit,
     onCreateFirstProject: () -> Unit,
     onBack: () -> Unit
@@ -104,6 +115,7 @@ fun DocumentSetupScreen(
     var bgSide by remember(project.id) { mutableStateOf(PageSide.FRONT) }
     var frontBg by remember(project.id, project.frontBackground) { mutableStateOf(project.frontBackground) }
     var backBg by remember(project.id, project.backBackground) { mutableStateOf(project.backBackground) }
+    var showBgColorSheet by remember { mutableStateOf(false) }
 
     LaunchedEffect(doubleSided) {
         if (!doubleSided) bgSide = PageSide.FRONT
@@ -114,12 +126,16 @@ fun DocumentSetupScreen(
     val bleedVal = bleedText.toDoubleOrNull() ?: 0.0
     val safeVal = safeMarginText.toDoubleOrNull() ?: 0.0
 
-    val nameValid = name.trim().isNotEmpty()
+    val trimmedName = name.trim()
+    val nameValid = trimmedName.isNotEmpty()
+    val nameDuplicate = nameValid &&
+        !trimmedName.equals(project.name.trim(), ignoreCase = true) &&
+        existingProjectNames.any { it.equals(trimmedName, ignoreCase = true) }
     val dimsValid = VmValidators.isValidDimensionMm(widthText) && VmValidators.isValidDimensionMm(heightText)
     val maxSafe = if (dimsValid) minOf(widthVal, heightVal) / 2.2 else 50.0
     val marginsValid = VmValidators.isValidMarginMm(bleedText, 20.0) &&
         VmValidators.isValidMarginMm(safeMarginText, minOf(50.0, maxSafe))
-    val formValid = nameValid && dimsValid && marginsValid
+    val formValid = nameValid && !nameDuplicate && dimsValid && marginsValid
 
     val currentSetup = DocumentSetup(
         preset = preset,
@@ -170,12 +186,13 @@ fun DocumentSetupScreen(
                     if (formValid) {
                         onSaveProject(
                             project.copy(
-                                name = name.trim(),
+                                name = trimmedName,
                                 setup = currentSetup,
                                 frontBackground = frontBg.copy(locked = true),
                                 backBackground = backBg.copy(locked = true)
                             )
                         )
+                        onSaved()
                     }
                 }
             )
@@ -195,8 +212,12 @@ fun DocumentSetupScreen(
                     value = name,
                     onValueChange = { name = it },
                     label = stringResource(R.string.setup_project_name),
-                    isError = !nameValid,
-                    supportingText = if (!nameValid) stringResource(R.string.setup_validation_name) else null
+                    isError = !nameValid || nameDuplicate,
+                    supportingText = when {
+                        !nameValid -> stringResource(R.string.setup_validation_name)
+                        nameDuplicate -> stringResource(R.string.project_name_duplicate)
+                        else -> null
+                    }
                 )
 
                 Text(
@@ -385,16 +406,42 @@ fun DocumentSetupScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    VmSurfacePill(
-                        text = stringResource(R.string.status_locked_layer),
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    VmSecondaryButton(
-                        text = stringResource(R.string.action_choose_image),
-                        leadingIcon = Icons.Outlined.Image,
-                        onClick = { pickImageLauncher.launch(arrayOf("image/png", "image/jpeg")) }
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(VmTokens.Space.sm)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(VmTokens.Size.iconMd)
+                                .clip(CircleShape)
+                                .background(parseVmHexColor(activeBg.solidColorHex))
+                                .border(
+                                    width = VmTokens.Stroke.hairline,
+                                    color = MaterialTheme.colorScheme.outlineVariant,
+                                    shape = CircleShape
+                                )
+                        )
+                        VmSurfacePill(
+                            text = activeBg.solidColorHex.uppercase(),
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(VmTokens.Space.xs)
+                    ) {
+                        VmSecondaryButton(
+                            text = stringResource(R.string.setup_bg_color_btn),
+                            leadingIcon = Icons.Outlined.Palette,
+                            onClick = { showBgColorSheet = true }
+                        )
+                        VmSecondaryButton(
+                            text = stringResource(R.string.action_choose_image),
+                            leadingIcon = Icons.Outlined.Image,
+                            onClick = { pickImageLauncher.launch(arrayOf("image/png", "image/jpeg")) }
+                        )
+                    }
                 }
 
                 if (importError != null) {
@@ -508,7 +555,7 @@ fun DocumentSetupScreen(
                         VmSecondaryButton(
                             text = stringResource(R.string.action_remove_image),
                             leadingIcon = Icons.Outlined.DeleteOutline,
-                            onClick = { setActiveBg(BackgroundConfig(locked = true)) }
+                            onClick = { setActiveBg(BackgroundConfig(locked = true, solidColorHex = activeBg.solidColorHex)) }
                         )
                     }
                 }
@@ -516,5 +563,16 @@ fun DocumentSetupScreen(
 
             Spacer(modifier = Modifier.height(VmTokens.Space.lg))
         }
+    }
+
+    if (showBgColorSheet) {
+        BgColorPickerSheet(
+            currentHex = activeBg.solidColorHex,
+            onDismiss = { showBgColorSheet = false },
+            onApply = { hex ->
+                setActiveBg(activeBg.copy(solidColorHex = hex))
+                showBgColorSheet = false
+            }
+        )
     }
 }
