@@ -2,6 +2,7 @@ package com.vmapps.cardstudio.features.settings
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,9 +12,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Downloading
 import androidx.compose.material.icons.outlined.ErrorOutline
@@ -39,8 +40,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.vmapps.cardstudio.BuildConfig
 import com.vmapps.cardstudio.R
-import com.vmapps.cardstudio.core.design.VmGhostButton
-import com.vmapps.cardstudio.core.design.VmPrimaryButton
 import com.vmapps.cardstudio.core.design.VmTokens
 import com.vmapps.cardstudio.core.update.RemoteUpdateInfo
 import com.vmapps.cardstudio.core.update.UpdateUiState
@@ -60,6 +59,7 @@ fun VmUpdateDialog(
                 iconBg = MaterialTheme.colorScheme.primaryContainer,
                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                 title = stringResource(R.string.update_check_title),
+                subtitlePill = null,
                 onDismissRequest = {}
             ) {
                 Row(
@@ -81,43 +81,40 @@ fun VmUpdateDialog(
         }
 
         is UpdateUiState.UpdateAvailable -> {
+            val cleanNotes = sanitizeChangelog(state.info.changelog)
             UpdateDialogShell(
                 icon = Icons.Outlined.SystemUpdate,
                 iconBg = MaterialTheme.colorScheme.primaryContainer,
                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                 title = stringResource(R.string.update_available_title),
+                subtitlePill = stringResource(
+                    R.string.update_version_transition,
+                    BuildConfig.VERSION_NAME,
+                    state.info.versionName,
+                    state.info.versionCode
+                ),
                 onDismissRequest = onDismiss
             ) {
-                VersionPill(
-                    text = stringResource(
-                        R.string.update_version_transition,
-                        BuildConfig.VERSION_NAME,
-                        state.info.versionName,
-                        state.info.versionCode
-                    )
-                )
-                if (state.info.changelog.isNotBlank()) {
-                    Spacer(modifier = Modifier.height(VmTokens.Space.md))
-                    Text(
-                        text = state.info.changelog,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                if (cleanNotes.isNotBlank()) {
+                    ChangelogBox(text = cleanNotes)
+                    Spacer(modifier = Modifier.height(VmTokens.Space.xl))
                 }
-                Spacer(modifier = Modifier.height(VmTokens.Space.lg))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(VmTokens.Space.sm, Alignment.End),
+                    horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    VmGhostButton(
+                    SimpleTextAction(
                         text = stringResource(R.string.update_later),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         onClick = onDismiss
                     )
-                    VmPrimaryButton(
+                    SimpleTextAction(
                         text = stringResource(
-                            if (state.isCached) R.string.update_install_now else R.string.update_download_now
+                            if (state.isCached) R.string.update_install_now else R.string.update_now_plain
                         ),
+                        color = MaterialTheme.colorScheme.primary,
+                        showArrow = true,
                         onClick = { onInstallOrDownload(state.info) }
                     )
                 }
@@ -133,39 +130,25 @@ fun VmUpdateDialog(
                 icon = Icons.Outlined.Downloading,
                 iconBg = MaterialTheme.colorScheme.primaryContainer,
                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
-                title = stringResource(R.string.update_downloading_title),
+                title = stringResource(R.string.update_available_title),
+                subtitlePill = stringResource(
+                    R.string.update_version_transition,
+                    BuildConfig.VERSION_NAME,
+                    state.info.versionName,
+                    state.info.versionCode
+                ),
                 onDismissRequest = {}
             ) {
-                VersionPill(
-                    text = stringResource(
-                        R.string.update_version_transition,
-                        BuildConfig.VERSION_NAME,
-                        state.info.versionName,
-                        state.info.versionCode
-                    )
-                )
-                Spacer(modifier = Modifier.height(VmTokens.Space.lg))
-                LinearProgressIndicator(
-                    progress = { animatedProgress },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(VmTokens.Space.sm)
-                        .clip(RoundedCornerShape(VmTokens.Radius.pill)),
-                    color = MaterialTheme.colorScheme.primary,
-                    trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    strokeCap = StrokeCap.Round
-                )
-                Spacer(modifier = Modifier.height(VmTokens.Space.sm))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "${state.progressPercent}%",
+                        text = stringResource(R.string.update_downloading_pct, state.progressPercent),
                         style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
                         text = formatMbProgress(state.downloadedBytes, state.totalBytes),
@@ -174,13 +157,26 @@ fun VmUpdateDialog(
                         maxLines = 1
                     )
                 }
-                Spacer(modifier = Modifier.height(VmTokens.Space.md))
+                Spacer(modifier = Modifier.height(VmTokens.Space.sm))
+                LinearProgressIndicator(
+                    progress = { animatedProgress },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(VmTokens.Space.gap)
+                        .clip(RoundedCornerShape(VmTokens.Radius.pill)),
+                    color = MaterialTheme.colorScheme.primary,
+                    trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    strokeCap = StrokeCap.Round
+                )
+                Spacer(modifier = Modifier.height(VmTokens.Space.lg))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    VmGhostButton(
+                    SimpleTextAction(
                         text = stringResource(R.string.action_cancel),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         onClick = onCancelDownload
                     )
                 }
@@ -193,16 +189,13 @@ fun VmUpdateDialog(
                 iconBg = MaterialTheme.colorScheme.primaryContainer,
                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                 title = stringResource(R.string.update_up_to_date_title),
+                subtitlePill = stringResource(
+                    R.string.settings_version_format,
+                    state.currentVersionName,
+                    state.currentVersionCode
+                ),
                 onDismissRequest = onDismiss
             ) {
-                VersionPill(
-                    text = stringResource(
-                        R.string.settings_version_format,
-                        state.currentVersionName,
-                        state.currentVersionCode
-                    )
-                )
-                Spacer(modifier = Modifier.height(VmTokens.Space.sm))
                 Text(
                     text = stringResource(R.string.update_up_to_date),
                     style = MaterialTheme.typography.bodyMedium,
@@ -213,8 +206,9 @@ fun VmUpdateDialog(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End
                 ) {
-                    VmPrimaryButton(
+                    SimpleTextAction(
                         text = stringResource(R.string.action_done),
+                        color = MaterialTheme.colorScheme.primary,
                         onClick = onDismiss
                     )
                 }
@@ -227,6 +221,7 @@ fun VmUpdateDialog(
                 iconBg = MaterialTheme.colorScheme.errorContainer,
                 iconTint = MaterialTheme.colorScheme.onErrorContainer,
                 title = stringResource(R.string.update_check_title),
+                subtitlePill = null,
                 onDismissRequest = onDismiss
             ) {
                 Text(
@@ -239,8 +234,9 @@ fun VmUpdateDialog(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End
                 ) {
-                    VmPrimaryButton(
+                    SimpleTextAction(
                         text = stringResource(R.string.action_close),
+                        color = MaterialTheme.colorScheme.primary,
                         onClick = onDismiss
                     )
                 }
@@ -257,6 +253,7 @@ private fun UpdateDialogShell(
     iconBg: Color,
     iconTint: Color,
     title: String,
+    subtitlePill: String?,
     onDismissRequest: () -> Unit,
     content: @Composable () -> Unit
 ) {
@@ -277,12 +274,12 @@ private fun UpdateDialogShell(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(VmTokens.Space.md)
+                    horizontalArrangement = Arrangement.spacedBy(VmTokens.Space.lg)
                 ) {
                     Box(
                         modifier = Modifier
                             .size(VmTokens.Size.touchTarget)
-                            .clip(CircleShape)
+                            .clip(RoundedCornerShape(VmTokens.Radius.md))
                             .background(iconBg),
                         contentAlignment = Alignment.Center
                     ) {
@@ -290,16 +287,24 @@ private fun UpdateDialogShell(
                             imageVector = icon,
                             contentDescription = null,
                             tint = iconTint,
-                            modifier = Modifier.size(VmTokens.Size.iconMd)
+                            modifier = Modifier.size(VmTokens.Size.iconLg)
                         )
                     }
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(VmTokens.Space.xs)
+                    ) {
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        if (!subtitlePill.isNullOrBlank()) {
+                            VersionPill(text = subtitlePill)
+                        }
+                    }
                 }
                 Spacer(modifier = Modifier.height(VmTokens.Space.lg))
                 content()
@@ -311,21 +316,82 @@ private fun UpdateDialogShell(
 @Composable
 private fun VersionPill(text: String) {
     Surface(
-        shape = RoundedCornerShape(VmTokens.Radius.sm),
-        color = MaterialTheme.colorScheme.surfaceContainerHighest
+        shape = RoundedCornerShape(VmTokens.Radius.pill),
+        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = VmTokens.Alpha.selectedPillDark + VmTokens.Alpha.iconBadge)
     ) {
         Text(
             text = text,
             modifier = Modifier.padding(
-                horizontal = VmTokens.Space.md,
-                vertical = VmTokens.Space.gap
+                horizontal = VmTokens.Space.cardGap,
+                vertical = VmTokens.Space.xs
             ),
-            style = MaterialTheme.typography.labelLarge,
+            style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.primary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
     }
+}
+
+@Composable
+private fun ChangelogBox(text: String) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(VmTokens.Radius.md),
+        color = MaterialTheme.colorScheme.surfaceContainerLow
+    ) {
+        Text(
+            text = text,
+            modifier = Modifier.padding(
+                horizontal = VmTokens.Space.lg,
+                vertical = VmTokens.Space.md
+            ),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+private fun SimpleTextAction(
+    text: String,
+    color: Color,
+    showArrow: Boolean = false,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(VmTokens.Radius.sm))
+            .clickable(onClick = onClick)
+            .padding(horizontal = VmTokens.Space.sm, vertical = VmTokens.Space.sm),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(VmTokens.Space.xs)
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Medium,
+            color = color
+        )
+        if (showArrow) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Outlined.ArrowForward,
+                contentDescription = null,
+                tint = color,
+                modifier = Modifier.size(VmTokens.Size.iconSm)
+            )
+        }
+    }
+}
+
+/**
+ * Strips leading bullet dots (•, -, *, ·) so fetched release notes display cleanly with zero dots.
+ */
+private fun sanitizeChangelog(raw: String): String {
+    return raw.lines()
+        .map { line -> line.trim().trimStart('•', '-', '*', '·', '●', '◦').trim() }
+        .filter { it.isNotEmpty() }
+        .joinToString("\n")
 }
 
 private fun formatMbProgress(downloadedBytes: Long, totalBytes: Long): String {

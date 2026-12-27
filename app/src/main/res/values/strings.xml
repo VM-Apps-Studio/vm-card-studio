@@ -359,4 +359,6 @@
     <string name="editor_clean_preview">Preview</string>
     <string name="editor_tool_curve">Curve</string>
     <string name="editor_align_h_justify">Justify</string>
+    <string name="update_now_plain">Update now</string>
+    <string name="update_downloading_pct">Downloading… %1$d%%</string>
 </resources>

@@ -359,4 +359,6 @@
     <string name="editor_clean_preview">प्रिव्यू</string>
     <string name="editor_tool_curve">घुमाव</string>
     <string name="editor_align_h_justify">जस्टिफ़ाई</string>
+    <string name="update_now_plain">अभी अपडेट करें</string>
+    <string name="update_downloading_pct">डाउनलोड हो रहा है… %1$d%%</string>
 </resources>

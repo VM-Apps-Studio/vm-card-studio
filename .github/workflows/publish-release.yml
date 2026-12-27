@@ -98,6 +98,7 @@ jobs:
             exit 0
           fi
           APK_URL="https://github.com/VM-Apps-Studio/vm-card-studio/releases/download/v${VNAME}/${APK_NAME}"
+          export RAW_NOTE="$(git log -1 --pretty=%s 2>/dev/null || echo '')"
           git clone "https://x-access-token:${RELEASES_TOKEN}@github.com/VM-Apps-Studio/vm-app-releases.git" "$RUNNER_TEMP/releases"
           cd "$RUNNER_TEMP/releases"
           git config user.name "github-actions[bot]"
@@ -114,7 +115,7 @@ jobs:
               "versionName": "${VNAME}",
               "versionCode": int("${VCODE}"),
               "apkUrl": "${APK_URL}",
-              "changelog": "Release v${VNAME} (build ${VCODE})"
+              "changelog": os.environ.get("RAW_NOTE", "").lstrip("•-*·●◦ ").strip() or "Release v${VNAME} (build ${VCODE})"
           }
           with open(path, "w", encoding="utf-8") as f:
               json.dump(data, f, indent=2, ensure_ascii=False)

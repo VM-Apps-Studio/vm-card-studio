@@ -81,9 +81,17 @@ class AppUpdateManager(private val context: Context) {
         }
     }
 
+    @Volatile
+    private var silentCheckInFlight = false
+
     suspend fun checkForUpdate(silentIfUpToDate: Boolean) {
-        if (_state.value is UpdateUiState.Checking || _state.value is UpdateUiState.Downloading) return
-        _state.value = UpdateUiState.Checking
+        if (_state.value is UpdateUiState.Checking || _state.value is UpdateUiState.Downloading || silentCheckInFlight) return
+        if (silentIfUpToDate) {
+            // Stay silently in Idle on launch check so no update dialog ever flashes.
+            silentCheckInFlight = true
+        } else {
+            _state.value = UpdateUiState.Checking
+        }
 
         val result = withContext(Dispatchers.IO) {
             runCatching {
@@ -107,6 +115,7 @@ class AppUpdateManager(private val context: Context) {
             }
         }
 
+        silentCheckInFlight = false
         result.onSuccess { info ->
             when {
                 info == null -> {
