@@ -325,4 +325,61 @@ class UndoRedoStack<T>(private val maxDepth: Int = 50) {
         undoStack.clear()
         redoStack.clear()
     }
+
+    /**
+     * 1-tap Fit Box to Object: trims dead empty space around text, QR, barcode, photos, and tables
+     * while clamping safely within canvas dimensions.
+     */
+    fun fitToContent(el: CardElement, canvasWidthMm: Double, canvasHeightMm: Double): CardElement {
+        val maxW = (canvasWidthMm - el.xMm).coerceAtLeast(6.0)
+        val maxH = (canvasHeightMm - el.yMm).coerceAtLeast(4.0)
+        val pad2 = el.boxStyle.paddingMm * 2.0
+        return when (el.type) {
+            ElementType.STATIC_TEXT,
+            ElementType.DYNAMIC_FIELD,
+            ElementType.LABEL_VALUE,
+            ElementType.AUTO_SERIAL,
+            ElementType.ISSUE_DATE -> {
+                val raw = if (el.type == ElementType.LABEL_VALUE) "${el.labelPrefix}${el.text}" else el.text
+                val lines = raw.split("\n").ifEmpty { listOf("A") }
+                val longestLine = lines.maxOfOrNull { it.length }?.coerceAtLeast(1) ?: 1
+                val hasDevanagari = raw.any { it in '\u0900'..'\u097F' }
+                val boldFactor = if (el.textStyle.bold) 1.12 else 1.0
+                val scriptFactor = if (hasDevanagari) 1.15 else 1.0
+                val mmPerChar = el.textStyle.fontSizePt * 0.22 * boldFactor * scriptFactor
+                val targetW = (longestLine * mmPerChar + pad2 + 2.4).coerceIn(8.0, maxW)
+                val lineH = el.textStyle.fontSizePt * 0.44 * el.textStyle.lineSpacing
+                val targetH = (lines.size * lineH + pad2 + 1.6).coerceIn(5.0, maxH)
+                el.copy(widthMm = targetW, heightMm = targetH)
+            }
+            ElementType.QR_CODE,
+            ElementType.LOGO,
+            ElementType.SEAL -> {
+                val sq = minOf(el.widthMm, el.heightMm, maxW, maxH).coerceAtLeast(6.0)
+                el.copy(widthMm = sq, heightMm = sq)
+            }
+            ElementType.BARCODE_128 -> {
+                val targetW = el.widthMm.coerceIn(18.0, maxW)
+                val targetH = (targetW / 2.6).coerceIn(6.0, maxH)
+                el.copy(widthMm = targetW, heightMm = targetH)
+            }
+            ElementType.SIGNATURE -> {
+                val targetW = el.widthMm.coerceIn(16.0, maxW)
+                val targetH = (targetW / 3.0).coerceIn(5.0, maxH)
+                el.copy(widthMm = targetW, heightMm = targetH)
+            }
+            ElementType.PHOTO -> {
+                val targetH = el.heightMm.coerceIn(10.0, maxH)
+                val targetW = (targetH * 0.8).coerceIn(8.0, maxW)
+                el.copy(widthMm = targetW, heightMm = targetH)
+            }
+            ElementType.TABLE -> {
+                val tbl = TableEngine.ensureTable(el.tableConfig)
+                val idealRowH = (el.textStyle.fontSizePt * 0.55 + 2.4).coerceAtLeast(5.0)
+                val targetH = (tbl.rowWeights.sum() * idealRowH).coerceIn(10.0, maxH)
+                el.copy(heightMm = targetH)
+            }
+            else -> el
+        }
+    }
 }

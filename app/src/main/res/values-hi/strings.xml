@@ -397,4 +397,5 @@
     <string name="editor_color_sat">गाढ़ापन (Saturation)</string>
     <string name="editor_color_val">चमक (Brightness)</string>
     <string name="settings_region_sub_dynamic">भारत · DD/MM/YYYY · Asia/Kolkata · %1$s</string>
+    <string name="editor_tool_fit_box">फ़िट बॉक्स</string>
 </resources>

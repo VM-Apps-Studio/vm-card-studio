@@ -135,6 +135,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import com.vmapps.cardstudio.core.design.VmCardFonts
 import com.vmapps.cardstudio.core.engine.TableEngine
 import androidx.compose.material.icons.outlined.TableChart
+import androidx.compose.material.icons.outlined.FitScreen
 import androidx.compose.material.icons.outlined.SwapHoriz
 import com.vmapps.cardstudio.core.design.VmSlider
 import com.vmapps.cardstudio.core.design.VmTokens
@@ -143,6 +144,7 @@ import com.vmapps.cardstudio.core.design.vmWarningColor
 import com.vmapps.cardstudio.core.design.vmWarningContainerColor
 import com.vmapps.cardstudio.core.engine.AlignEdge
 import com.vmapps.cardstudio.core.engine.EditorEngine
+import kotlin.math.max
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
@@ -853,13 +855,32 @@ fun EditorScreen(
                                                 )
                                                 VmIconButton(Icons.Outlined.Add, stringResource(R.string.editor_size_inc), {
                                                     val nextPt = (curPt + 1f).coerceIn(5f, 72f)
-                                                    onUpdateElement(activeSide, selectedElement.copy(textStyle = selectedElement.textStyle.copy(fontSizePt = nextPt)), true)
+                                                    val minH = (nextPt * 0.48) + (selectedElement.boxStyle.paddingMm * 2.0) + 1.5
+                                                    val nextH = max(selectedElement.heightMm, minH).coerceAtMost(setup.totalHeightMm)
+                                                    onUpdateElement(
+                                                        activeSide,
+                                                        selectedElement.copy(
+                                                            heightMm = nextH,
+                                                            textStyle = selectedElement.textStyle.copy(fontSizePt = nextPt)
+                                                        ),
+                                                        true
+                                                    )
                                                 })
                                             }
                                             VmSlider(
                                                 value = curPt.coerceIn(5f, 72f),
                                                 onValueChange = { v ->
-                                                    onUpdateElement(activeSide, selectedElement.copy(textStyle = selectedElement.textStyle.copy(fontSizePt = v.roundToInt().toFloat())), false)
+                                                    val nextPt = v.roundToInt().toFloat()
+                                                    val minH = (nextPt * 0.48) + (selectedElement.boxStyle.paddingMm * 2.0) + 1.5
+                                                    val nextH = max(selectedElement.heightMm, minH).coerceAtMost(setup.totalHeightMm)
+                                                    onUpdateElement(
+                                                        activeSide,
+                                                        selectedElement.copy(
+                                                            heightMm = nextH,
+                                                            textStyle = selectedElement.textStyle.copy(fontSizePt = nextPt)
+                                                        ),
+                                                        false
+                                                    )
                                                 },
                                                 valueRange = 5f..72f
                                             )
@@ -903,6 +924,20 @@ fun EditorScreen(
                                     dense = true
                                 )
                             }
+                            VmChip(
+                                label = stringResource(R.string.editor_tool_fit_box),
+                                selected = false,
+                                leadingIcon = Icons.Outlined.FitScreen,
+                                onClick = {
+                                    val fitted = EditorEngine.fitToContent(
+                                        selectedElement,
+                                        setup.totalWidthMm,
+                                        setup.totalHeightMm
+                                    )
+                                    onUpdateElement(activeSide, fitted, true)
+                                },
+                                dense = true
+                            )
                             VmChip(
                                 label = stringResource(R.string.editor_tool_box),
                                 selected = activeToolPanel == "box",
