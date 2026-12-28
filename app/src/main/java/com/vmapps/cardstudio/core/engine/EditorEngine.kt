@@ -272,6 +272,72 @@ object EditorEngine {
         return sorted.mapIndexed { index, el -> el.copy(zIndex = index) }
     }
 
+    /** Reassigns zIndex sequentially from a top-down (front-most first) list of element IDs. */
+    fun reorderByTopDownIds(elements: List<CardElement>, topDownIds: List<String>): List<CardElement> {
+        val byId = elements.associateBy { it.id }
+        val orderedTopDown = topDownIds.mapNotNull { byId[it] }
+        val missing = elements.filterNot { it.id in topDownIds }.sortedByDescending { it.zIndex }
+        val combinedBottomUp = (orderedTopDown + missing).reversed()
+        return combinedBottomUp.mapIndexed { index, el -> el.copy(zIndex = index) }
+    }
+
+    /** Groups elementId with the layer immediately above it in top-down zIndex order. */
+    fun groupWithAbove(
+        elements: List<CardElement>,
+        elementId: String,
+        defaultGroupPrefix: String
+    ): List<CardElement> {
+        val topDown = elements.sortedByDescending { it.zIndex }
+        val idx = topDown.indexOfFirst { it.id == elementId }
+        if (idx <= 0) return elements
+        val above = topDown[idx - 1]
+        val existingGroupId = above.groupId
+        if (existingGroupId != null) {
+            return elements.map { el ->
+                if (el.id == elementId) el.copy(groupId = existingGroupId, groupName = above.groupName) else el
+            }
+        }
+        val existingNumbers = elements.mapNotNull { it.groupName }
+            .filter { it.startsWith("$defaultGroupPrefix ") }
+            .mapNotNull { it.removePrefix("$defaultGroupPrefix ").trim().toIntOrNull() }
+        val nextNum = (existingNumbers.maxOrNull() ?: 0) + 1
+        val newGroupId = UUID.randomUUID().toString()
+        val newGroupName = "$defaultGroupPrefix $nextNum"
+        return elements.map { el ->
+            if (el.id == elementId || el.id == above.id) {
+                el.copy(groupId = newGroupId, groupName = newGroupName)
+            } else {
+                el
+            }
+        }
+    }
+
+    /** Removes elementId from its group; clears any remaining single-item orphan group. */
+    fun ungroupElement(elements: List<CardElement>, elementId: String): List<CardElement> {
+        val target = elements.firstOrNull { it.id == elementId } ?: return elements
+        val oldGroupId = target.groupId ?: return elements
+        val updated = elements.map { el ->
+            if (el.id == elementId) el.copy(groupId = null, groupName = null) else el
+        }
+        val remaining = updated.count { it.groupId == oldGroupId }
+        return if (remaining <= 1) {
+            updated.map { el ->
+                if (el.groupId == oldGroupId) el.copy(groupId = null, groupName = null) else el
+            }
+        } else {
+            updated
+        }
+    }
+
+    /** Updates the display name for every element belonging to groupId. */
+    fun renameGroup(elements: List<CardElement>, groupId: String, newName: String): List<CardElement> {
+        val trimmed = newName.trim()
+        if (trimmed.isEmpty()) return elements
+        return elements.map { el ->
+            if (el.groupId == groupId) el.copy(groupName = trimmed) else el
+        }
+    }
+
     fun duplicateElement(elements: List<CardElement>, elementId: String, copySuffix: String): Pair<List<CardElement>, String?> {
         val source = elements.firstOrNull { it.id == elementId } ?: return elements to null
         val newId = UUID.randomUUID().toString()

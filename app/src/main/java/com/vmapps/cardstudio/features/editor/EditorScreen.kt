@@ -167,6 +167,10 @@ fun EditorScreen(
     onLayerBackward: (PageSide, String) -> Unit,
     onLayerToFront: (PageSide, String) -> Unit,
     onLayerToBack: (PageSide, String) -> Unit,
+    onReorderLayers: (PageSide, List<String>) -> Unit = { _, _ -> },
+    onGroupLayerWithAbove: (PageSide, String, String) -> Unit = { _, _, _ -> },
+    onUngroupLayer: (PageSide, String) -> Unit = { _, _ -> },
+    onRenameLayerGroup: (PageSide, String, String) -> Unit = { _, _, _ -> },
     onDuplicateElement: (PageSide, String, String) -> Unit,
     onDeleteElement: (PageSide, String) -> Unit,
     onUndo: () -> Unit,
@@ -1533,6 +1537,7 @@ fun EditorScreen(
     if (showLayersSheet && project != null) {
         val sideElements = project.elementsFor(activeSide)
         val copySuffix = stringResource(R.string.home_copy_suffix)
+        val groupPrefix = stringResource(R.string.editor_layer_group_prefix)
         LayersSheet(
             elements = sideElements,
             selectedElementId = selectedElementId,
@@ -1540,10 +1545,12 @@ fun EditorScreen(
             onSelect = { onSelectElement(it) },
             onToggleVisible = { el -> onUpdateElement(activeSide, el.copy(visible = !el.visible), true) },
             onToggleLock = { el -> onUpdateElement(activeSide, el.copy(locked = !el.locked), true) },
-            onForward = { onLayerForward(activeSide, it) },
-            onBackward = { onLayerBackward(activeSide, it) },
             onToFront = { onLayerToFront(activeSide, it) },
             onToBack = { onLayerToBack(activeSide, it) },
+            onReorder = { topDownIds -> onReorderLayers(activeSide, topDownIds) },
+            onGroupWithAbove = { id -> onGroupLayerWithAbove(activeSide, id, groupPrefix) },
+            onUngroup = { id -> onUngroupLayer(activeSide, id) },
+            onRenameGroup = { gId, newName -> onRenameLayerGroup(activeSide, gId, newName) },
             onDuplicate = { onDuplicateElement(activeSide, it, copySuffix) },
             onDelete = { onDeleteElement(activeSide, it) },
             onOpenProps = {

@@ -266,6 +266,38 @@ class MainViewModel(
         saveProject(current.withElements(side, EditorEngine.sendToBack(current.elementsFor(side), elementId)), pushUndo = true)
     }
 
+    fun reorderLayers(side: PageSide, topDownIds: List<String>) {
+        val current = activeProject.value ?: return
+        saveProject(
+            current.withElements(side, EditorEngine.reorderByTopDownIds(current.elementsFor(side), topDownIds)),
+            pushUndo = true
+        )
+    }
+
+    fun groupLayerWithAbove(side: PageSide, elementId: String, defaultGroupPrefix: String) {
+        val current = activeProject.value ?: return
+        saveProject(
+            current.withElements(side, EditorEngine.groupWithAbove(current.elementsFor(side), elementId, defaultGroupPrefix)),
+            pushUndo = true
+        )
+    }
+
+    fun ungroupLayer(side: PageSide, elementId: String) {
+        val current = activeProject.value ?: return
+        saveProject(
+            current.withElements(side, EditorEngine.ungroupElement(current.elementsFor(side), elementId)),
+            pushUndo = true
+        )
+    }
+
+    fun renameLayerGroup(side: PageSide, groupId: String, newName: String) {
+        val current = activeProject.value ?: return
+        saveProject(
+            current.withElements(side, EditorEngine.renameGroup(current.elementsFor(side), groupId, newName)),
+            pushUndo = true
+        )
+    }
+
     fun duplicateElement(side: PageSide, elementId: String, copySuffix: String) {
         val current = activeProject.value ?: return
         val (updatedList, newId) = EditorEngine.duplicateElement(current.elementsFor(side), elementId, copySuffix)

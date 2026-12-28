@@ -398,4 +398,11 @@
     <string name="editor_color_val">चमक (Brightness)</string>
     <string name="settings_region_sub_dynamic">भारत · DD/MM/YYYY · Asia/Kolkata · %1$s</string>
     <string name="editor_tool_fit_box">फ़िट बॉक्स</string>
+    <string name="editor_layer_group_prefix">ग्रुप</string>
+    <string name="editor_layer_group_hint">≡ खींचकर क्रम बदलें · दाएँ खिसकाकर ग्रुप बनाएं</string>
+    <string name="editor_layer_group_rename">ग्रुप का नाम बदलें</string>
+    <string name="editor_layer_group_name_label">ग्रुप का नाम</string>
+    <string name="editor_layer_ungroup">ग्रुप से बाहर निकालें</string>
+    <string name="editor_layer_more">अन्य विकल्प</string>
+    <string name="editor_layer_drag_handle">क्रम बदलने के लिए खींचें</string>
 </resources>

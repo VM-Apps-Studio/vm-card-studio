@@ -398,4 +398,11 @@
     <string name="editor_color_val">Brightness</string>
     <string name="settings_region_sub_dynamic">India · DD/MM/YYYY · Asia/Kolkata · %1$s</string>
     <string name="editor_tool_fit_box">Fit Box</string>
+    <string name="editor_layer_group_prefix">Group</string>
+    <string name="editor_layer_group_hint">Drag ≡ to reorder · Swipe right to group</string>
+    <string name="editor_layer_group_rename">Rename group</string>
+    <string name="editor_layer_group_name_label">Group name</string>
+    <string name="editor_layer_ungroup">Remove from group</string>
+    <string name="editor_layer_more">More options</string>
+    <string name="editor_layer_drag_handle">Drag to reorder</string>
 </resources>

@@ -159,7 +159,9 @@ data class CardElement(
     val photoShape: PhotoShape = PhotoShape.ROUNDED,
     val fieldMeta: FieldMeta = FieldMeta(),
     val conditionalRules: List<ConditionalStyleRule> = emptyList(),
-    val tableConfig: TableConfig? = null
+    val tableConfig: TableConfig? = null,
+    val groupId: String? = null,
+    val groupName: String? = null
 )
 
 @Serializable

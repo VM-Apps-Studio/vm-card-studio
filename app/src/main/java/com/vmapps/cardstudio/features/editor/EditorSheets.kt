@@ -1,28 +1,43 @@
 package com.vmapps.cardstudio.features.editor
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ArrowDownward
-import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.CalendarToday
+import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.CropSquare
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.DragHandle
 import androidx.compose.material.icons.outlined.Draw
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.FolderOff
 import androidx.compose.material.icons.outlined.HorizontalRule
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Label
-import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.LockOpen
+import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Numbers
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.QrCode2
@@ -30,20 +45,36 @@ import androidx.compose.material.icons.outlined.TableChart
 import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.Verified
+import androidx.compose.material.icons.outlined.VerticalAlignBottom
+import androidx.compose.material.icons.outlined.VerticalAlignTop
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.zIndex
 import com.vmapps.cardstudio.R
 import com.vmapps.cardstudio.core.data.CardElement
 import com.vmapps.cardstudio.core.data.ElementType
@@ -58,6 +89,7 @@ import com.vmapps.cardstudio.core.design.VmListRow
 import com.vmapps.cardstudio.core.design.VmPrimaryButton
 import com.vmapps.cardstudio.core.design.VmSectionCard
 import com.vmapps.cardstudio.core.design.VmSwitchRow
+import com.vmapps.cardstudio.core.design.VmTextField
 import com.vmapps.cardstudio.core.design.VmTokens
 import com.vmapps.cardstudio.core.engine.AlignEdge
 import com.vmapps.cardstudio.core.engine.UnitConverter
@@ -125,16 +157,34 @@ fun LayersSheet(
     onSelect: (String) -> Unit,
     onToggleVisible: (CardElement) -> Unit,
     onToggleLock: (CardElement) -> Unit,
-    onForward: (String) -> Unit,
-    onBackward: (String) -> Unit,
     onToFront: (String) -> Unit,
     onToBack: (String) -> Unit,
+    onReorder: (List<String>) -> Unit,
+    onGroupWithAbove: (String) -> Unit,
+    onUngroup: (String) -> Unit,
+    onRenameGroup: (String, String) -> Unit,
     onDuplicate: (String) -> Unit,
     onDelete: (String) -> Unit,
     onOpenProps: (String) -> Unit
 ) {
-    // Show top-most layer first in panel
-    val topDown = remember(elements) { elements.sortedByDescending { it.zIndex } }
+    val cs = MaterialTheme.colorScheme
+    val density = LocalDensity.current
+    val rowHeightPx = remember(density) { with(density) { (VmTokens.Size.touchTarget + VmTokens.Space.xs).toPx() } }
+    val groupSwipePx = remember(density) { with(density) { VmTokens.Size.touchTarget.toPx() } }
+
+    // Keep local top-down order synchronized with elements for smooth drag feedback
+    val ordered = remember(elements) {
+        mutableStateListOf<CardElement>().apply {
+            addAll(elements.sortedByDescending { it.zIndex })
+        }
+    }
+    var draggingId by remember { mutableStateOf<String?>(null) }
+    var dragOffsetY by remember { mutableFloatStateOf(0f) }
+    var dragAccumY by remember { mutableFloatStateOf(0f) }
+
+    val collapsedGroups = remember { mutableStateMapOf<String, Boolean>() }
+    var renameTarget by remember { mutableStateOf<Pair<String, String>?>(null) }
+    val groupPrefix = stringResource(R.string.editor_layer_group_prefix)
 
     VmBottomSheet(
         title = stringResource(R.string.editor_layers_sheet_title),
@@ -146,13 +196,22 @@ fun LayersSheet(
             }
         }
     ) {
-        if (topDown.isEmpty()) {
+        if (ordered.isEmpty()) {
             Text(
                 text = stringResource(R.string.editor_layers_empty),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = cs.onSurfaceVariant
             )
         } else {
+            Text(
+                text = stringResource(R.string.editor_layer_group_hint),
+                style = MaterialTheme.typography.labelSmall,
+                color = cs.onSurfaceVariant.copy(alpha = VmTokens.Alpha.helper),
+                modifier = Modifier.padding(bottom = VmTokens.Space.xs)
+            )
+            val seenGroups = HashSet<String>()
+            val groupCounts = ordered.mapNotNull { it.groupId }.groupingBy { it }.eachCount()
+
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -160,50 +219,297 @@ fun LayersSheet(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(VmTokens.Space.xs)
             ) {
-                topDown.forEachIndexed { idx, el ->
-                    val isSelected = el.id == selectedElementId
-                    VmSectionCard {
-                        VmListRow(
-                            icon = Icons.Outlined.Layers,
-                            title = el.name,
-                            subtitle = "X ${UnitConverter.formatMm(el.xMm)} · Y ${UnitConverter.formatMm(el.yMm)} mm · z${el.zIndex}",
-                            isAccent = isSelected,
-                            onClick = { onSelect(el.id) },
-                            trailing = {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    VmIconButton(
-                                        icon = if (el.visible) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff,
-                                        contentDescription = stringResource(R.string.editor_prop_visible),
-                                        onClick = { onToggleVisible(el) }
-                                    )
-                                    VmIconButton(
-                                        icon = if (el.locked) Icons.Outlined.Lock else Icons.Outlined.LockOpen,
-                                        contentDescription = stringResource(R.string.editor_prop_lock),
-                                        onClick = { onToggleLock(el) }
-                                    )
-                                }
-                            }
-                        )
-                        Row(
+                ordered.forEachIndexed { idx, el ->
+                    val gId = el.groupId
+                    val isGroupHeader = gId != null && seenGroups.add(gId)
+                    if (isGroupHeader && gId != null) {
+                        val isCollapsed = collapsedGroups[gId] == true
+                        val gName = el.groupName?.takeIf { it.isNotBlank() } ?: groupPrefix
+                        val gCount = groupCounts[gId] ?: 1
+                        Surface(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            shape = RoundedCornerShape(VmTokens.Radius.sm),
+                            color = cs.surfaceContainerHigh
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = VmTokens.Size.denseChip)
+                                    .clickable { collapsedGroups[gId] = !isCollapsed }
+                                    .padding(horizontal = VmTokens.Space.xs),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = if (isCollapsed) Icons.Outlined.ChevronRight else Icons.Outlined.ExpandMore,
+                                    contentDescription = null,
+                                    tint = cs.onSurfaceVariant,
+                                    modifier = Modifier.size(VmTokens.Size.iconMd)
+                                )
+                                Spacer(Modifier.width(VmTokens.Space.xs))
+                                Icon(
+                                    imageVector = Icons.Outlined.Folder,
+                                    contentDescription = null,
+                                    tint = cs.primary,
+                                    modifier = Modifier.size(VmTokens.Size.iconSm)
+                                )
+                                Spacer(Modifier.width(VmTokens.Space.xs))
+                                Text(
+                                    text = "$gName ($gCount)",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = cs.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                VmIconButton(
+                                    icon = Icons.Outlined.Edit,
+                                    contentDescription = stringResource(R.string.editor_layer_group_rename),
+                                    onClick = { renameTarget = gId to gName }
+                                )
+                            }
+                        }
+                    }
+
+                    if (gId != null && collapsedGroups[gId] == true) {
+                        return@forEachIndexed
+                    }
+
+                    val isSelected = el.id == selectedElementId
+                    val isDragging = draggingId == el.id
+                    var swipeX by remember(el.id) { mutableFloatStateOf(0f) }
+                    var menuOpen by remember(el.id) { mutableStateOf(false) }
+
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .zIndex(if (isDragging) 1f else 0f)
+                            .graphicsLayer {
+                                translationY = if (isDragging) dragOffsetY else 0f
+                                translationX = swipeX
+                                alpha = if (el.visible) 1f else 0.55f
+                            }
+                            .pointerInput(el.id, ordered.size, gId) {
+                                detectHorizontalDragGestures(
+                                    onDragEnd = {
+                                        if (swipeX > groupSwipePx && idx > 0) {
+                                            onGroupWithAbove(el.id)
+                                        } else if (swipeX < -groupSwipePx && gId != null) {
+                                            onUngroup(el.id)
+                                        }
+                                        swipeX = 0f
+                                    },
+                                    onDragCancel = { swipeX = 0f },
+                                    onHorizontalDrag = { _, dragAmount ->
+                                        swipeX = (swipeX + dragAmount).coerceIn(-groupSwipePx * 1.4f, groupSwipePx * 1.4f)
+                                    }
+                                )
+                            },
+                        shape = RoundedCornerShape(VmTokens.Radius.md),
+                        color = when {
+                            isDragging -> cs.surfaceContainerHighest
+                            isSelected -> cs.primaryContainer
+                            else -> cs.surfaceContainerLow
+                        },
+                        tonalElevation = if (isDragging) VmTokens.Elevation.primaryBtn else VmTokens.Elevation.none
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = VmTokens.Size.touchTarget)
+                                .clickable { onSelect(el.id) }
+                                .padding(start = VmTokens.Space.xxs, end = VmTokens.Space.xxs),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row {
-                                VmIconButton(Icons.Outlined.ArrowUpward, stringResource(R.string.editor_layer_up), { onForward(el.id) }, enabled = idx > 0)
-                                VmIconButton(Icons.Outlined.ArrowDownward, stringResource(R.string.editor_layer_down), { onBackward(el.id) }, enabled = idx < topDown.lastIndex)
-                                VmGhostButton(stringResource(R.string.editor_layer_front), { onToFront(el.id) })
-                                VmGhostButton(stringResource(R.string.editor_layer_back), { onToBack(el.id) })
+                            if (gId != null) {
+                                Spacer(Modifier.width(VmTokens.Space.sm))
+                                Box(
+                                    modifier = Modifier
+                                        .width(VmTokens.Space.xxs)
+                                        .height(VmTokens.Size.iconLg)
+                                        .clip(RoundedCornerShape(VmTokens.Radius.pill))
+                                        .background(cs.primary.copy(alpha = VmTokens.Alpha.focusBorder))
+                                )
+                                Spacer(Modifier.width(VmTokens.Space.xs))
                             }
-                            Row {
-                                VmIconButton(Icons.Outlined.Tune, stringResource(R.string.editor_properties), { onOpenProps(el.id) })
-                                VmIconButton(Icons.Outlined.ContentCopy, stringResource(R.string.action_duplicate), { onDuplicate(el.id) })
-                                VmIconButton(Icons.Outlined.DeleteOutline, stringResource(R.string.action_delete), { onDelete(el.id) }, tint = MaterialTheme.colorScheme.error)
+
+                            // Drag handle (≡) for vertical reordering
+                            Box(
+                                modifier = Modifier
+                                    .size(VmTokens.Size.iconBtn)
+                                    .pointerInput(el.id) {
+                                        detectDragGestures(
+                                            onDragStart = {
+                                                draggingId = el.id
+                                                dragOffsetY = 0f
+                                                dragAccumY = 0f
+                                            },
+                                            onDragEnd = {
+                                                val ids = ordered.map { it.id }
+                                                draggingId = null
+                                                dragOffsetY = 0f
+                                                dragAccumY = 0f
+                                                onReorder(ids)
+                                            },
+                                            onDragCancel = {
+                                                draggingId = null
+                                                dragOffsetY = 0f
+                                                dragAccumY = 0f
+                                            },
+                                            onDrag = { change, dragAmount ->
+                                                change.consume()
+                                                dragOffsetY += dragAmount.y
+                                                dragAccumY += dragAmount.y
+                                                val curIdx = ordered.indexOfFirst { it.id == el.id }
+                                                if (curIdx >= 0) {
+                                                    if (dragAccumY > rowHeightPx && curIdx < ordered.lastIndex) {
+                                                        val moved = ordered.removeAt(curIdx)
+                                                        ordered.add(curIdx + 1, moved)
+                                                        dragAccumY -= rowHeightPx
+                                                        dragOffsetY -= rowHeightPx
+                                                    } else if (dragAccumY < -rowHeightPx && curIdx > 0) {
+                                                        val moved = ordered.removeAt(curIdx)
+                                                        ordered.add(curIdx - 1, moved)
+                                                        dragAccumY += rowHeightPx
+                                                        dragOffsetY += rowHeightPx
+                                                    }
+                                                }
+                                            }
+                                        )
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.DragHandle,
+                                    contentDescription = stringResource(R.string.editor_layer_drag_handle),
+                                    tint = if (isSelected) cs.onPrimaryContainer else cs.onSurfaceVariant,
+                                    modifier = Modifier.size(VmTokens.Size.iconMd)
+                                )
+                            }
+
+                            Text(
+                                text = el.name,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                                color = if (isSelected) cs.onPrimaryContainer else cs.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(horizontal = VmTokens.Space.xs)
+                            )
+
+                            VmIconButton(
+                                icon = if (el.visible) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff,
+                                contentDescription = stringResource(R.string.editor_prop_visible),
+                                onClick = { onToggleVisible(el) },
+                                tint = if (isSelected) cs.onPrimaryContainer else cs.onSurfaceVariant
+                            )
+                            VmIconButton(
+                                icon = if (el.locked) Icons.Outlined.Lock else Icons.Outlined.LockOpen,
+                                contentDescription = stringResource(R.string.editor_prop_lock),
+                                onClick = { onToggleLock(el) },
+                                tint = if (isSelected) cs.onPrimaryContainer else cs.onSurfaceVariant
+                            )
+                            VmIconButton(
+                                icon = Icons.Outlined.VerticalAlignTop,
+                                contentDescription = stringResource(R.string.editor_layer_front),
+                                onClick = { onToFront(el.id) },
+                                enabled = idx > 0,
+                                tint = if (isSelected) cs.onPrimaryContainer else cs.onSurfaceVariant
+                            )
+                            VmIconButton(
+                                icon = Icons.Outlined.VerticalAlignBottom,
+                                contentDescription = stringResource(R.string.editor_layer_back),
+                                onClick = { onToBack(el.id) },
+                                enabled = idx < ordered.lastIndex,
+                                tint = if (isSelected) cs.onPrimaryContainer else cs.onSurfaceVariant
+                            )
+
+                            Box {
+                                VmIconButton(
+                                    icon = Icons.Outlined.MoreVert,
+                                    contentDescription = stringResource(R.string.editor_layer_more),
+                                    onClick = { menuOpen = true },
+                                    tint = if (isSelected) cs.onPrimaryContainer else cs.onSurfaceVariant
+                                )
+                                DropdownMenu(
+                                    expanded = menuOpen,
+                                    onDismissRequest = { menuOpen = false }
+                                ) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.editor_properties)) },
+                                        leadingIcon = { Icon(Icons.Outlined.Tune, contentDescription = null) },
+                                        onClick = {
+                                            menuOpen = false
+                                            onOpenProps(el.id)
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.action_duplicate)) },
+                                        leadingIcon = { Icon(Icons.Outlined.ContentCopy, contentDescription = null) },
+                                        onClick = {
+                                            menuOpen = false
+                                            onDuplicate(el.id)
+                                        }
+                                    )
+                                    if (gId != null) {
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(R.string.editor_layer_ungroup)) },
+                                            leadingIcon = { Icon(Icons.Outlined.FolderOff, contentDescription = null) },
+                                            onClick = {
+                                                menuOpen = false
+                                                onUngroup(el.id)
+                                            }
+                                        )
+                                    }
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.action_delete), color = cs.error) },
+                                        leadingIcon = { Icon(Icons.Outlined.DeleteOutline, contentDescription = null, tint = cs.error) },
+                                        onClick = {
+                                            menuOpen = false
+                                            onDelete(el.id)
+                                        }
+                                    )
+                                }
                             }
                         }
                     }
                 }
             }
+        }
+    }
+
+    renameTarget?.let { (gId, currentName) ->
+        var draftName by remember(gId, currentName) { mutableStateOf(currentName) }
+        VmBottomSheet(
+            title = stringResource(R.string.editor_layer_group_rename),
+            onDismissRequest = { renameTarget = null },
+            footer = {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    VmGhostButton(text = stringResource(R.string.action_cancel), onClick = { renameTarget = null })
+                    VmPrimaryButton(
+                        text = stringResource(R.string.action_save),
+                        onClick = {
+                            if (draftName.isNotBlank()) {
+                                onRenameGroup(gId, draftName.trim())
+                            }
+                            renameTarget = null
+                        }
+                    )
+                }
+            }
+        ) {
+            VmTextField(
+                value = draftName,
+                onValueChange = { draftName = it },
+                label = stringResource(R.string.editor_layer_group_name_label),
+                modifier = Modifier.fillMaxWidth()
+            )
         }
     }
 }
