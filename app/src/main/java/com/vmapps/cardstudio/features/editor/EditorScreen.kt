@@ -83,6 +83,12 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.graphics.vector.ImageVector
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -750,18 +756,18 @@ fun EditorScreen(
                             val snap = if (snapGridEnabled) EditorEngine.DEFAULT_GRID_MM else null
                             Row(verticalAlignment = Alignment.CenterVertically) {
 
-                                VmIconButton(Icons.Outlined.ArrowBack, stringResource(R.string.editor_align_left), {
+                                RepeatableNudgeButton(Icons.Outlined.ArrowBack, stringResource(R.string.editor_align_left)) {
                                     onMoveSelected(activeSide, -1.0, 0.0, snap)
-                                })
-                                VmIconButton(Icons.Outlined.ArrowUpward, stringResource(R.string.editor_align_top), {
+                                }
+                                RepeatableNudgeButton(Icons.Outlined.ArrowUpward, stringResource(R.string.editor_align_top)) {
                                     onMoveSelected(activeSide, 0.0, -1.0, snap)
-                                })
-                                VmIconButton(Icons.Outlined.ArrowDownward, stringResource(R.string.editor_align_bottom), {
+                                }
+                                RepeatableNudgeButton(Icons.Outlined.ArrowDownward, stringResource(R.string.editor_align_bottom)) {
                                     onMoveSelected(activeSide, 0.0, 1.0, snap)
-                                })
-                                VmIconButton(Icons.Outlined.ArrowForward, stringResource(R.string.editor_align_right), {
+                                }
+                                RepeatableNudgeButton(Icons.Outlined.ArrowForward, stringResource(R.string.editor_align_right)) {
                                     onMoveSelected(activeSide, 1.0, 0.0, snap)
-                                })
+                                }
                             }
                         }
                         val isSelectedTextEl = selectedElement.type in setOf(
@@ -775,13 +781,16 @@ fun EditorScreen(
                         Spacer(modifier = Modifier.height(VmTokens.Space.xs))
 
                         // Single Horizontal Scrolling Contextual Tab Strip (Canva/CapCut-style)
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(VmTokens.Space.gap),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
+                        val toolbarScroll = rememberScrollState()
+                        Box(modifier = Modifier.fillMaxWidth()) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(toolbarScroll)
+                                    .padding(end = if (toolbarScroll.canScrollForward) VmTokens.Space.xl else VmTokens.Space.xxs),
+                                horizontalArrangement = Arrangement.spacedBy(VmTokens.Space.gap),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
                             if (isSelectedTextEl) {
                                 VmChip(
                                     label = stringResource(R.string.editor_edit_text),
@@ -972,6 +981,23 @@ fun EditorScreen(
                                 onClick = { onDeleteElement(activeSide, selectedElement.id) },
                                 dense = true
                             )
+                            }
+                            if (toolbarScroll.canScrollForward) {
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.CenterEnd)
+                                        .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.92f))
+                                        .padding(start = VmTokens.Space.xxs),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.ChevronRight,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(VmTokens.Size.iconMd)
+                                    )
+                                }
+                            }
                         }
 
                         // Single sleek contextual sub-panel
@@ -1804,5 +1830,48 @@ private fun ElementPreviewBody(
                     .size(VmTokens.Size.iconSm - VmTokens.Space.xxs)
             )
         }
+    }
+}
+
+@Composable
+private fun RepeatableNudgeButton(
+    icon: ImageVector,
+    contentDescription: String,
+    onStep: () -> Unit
+) {
+    val currentOnStep by rememberUpdatedState(onStep)
+    val scope = rememberCoroutineScope()
+    val tint = MaterialTheme.colorScheme.onSurfaceVariant
+    Box(
+        modifier = Modifier
+            .size(VmTokens.Size.iconBtn)
+            .clip(RoundedCornerShape(VmTokens.Radius.pill))
+            .pointerInput(Unit) {
+                detectTapGestures(
+                    onPress = {
+                        currentOnStep()
+                        val repeatJob = scope.launch {
+                            delay(280L)
+                            while (true) {
+                                currentOnStep()
+                                delay(65L)
+                            }
+                        }
+                        try {
+                            tryAwaitRelease()
+                        } finally {
+                            repeatJob.cancel()
+                        }
+                    }
+                )
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = tint,
+            modifier = Modifier.size(VmTokens.Size.iconMd)
+        )
     }
 }
