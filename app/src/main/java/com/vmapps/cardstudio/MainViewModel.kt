@@ -47,7 +47,7 @@ class MainViewModel(
     val preferences: StateFlow<AppPreferences> = preferencesRepository.preferences.stateIn(
         scope = viewModelScope,
         started = SharingStarted.Eagerly,
-        initialValue = AppPreferences()
+        initialValue = preferencesRepository.initialSnapshot()
     )
 
     val projects: StateFlow<List<CardProject>> = projectRepository.projects

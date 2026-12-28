@@ -405,4 +405,6 @@
     <string name="editor_layer_ungroup">Remove from group</string>
     <string name="editor_layer_more">More options</string>
     <string name="editor_layer_drag_handle">Drag to reorder</string>
+    <string name="editor_bg_short">BG</string>
+    <string name="editor_grid_short">Grid</string>
 </resources>

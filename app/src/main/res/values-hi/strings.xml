@@ -405,4 +405,6 @@
     <string name="editor_layer_ungroup">ग्रुप से बाहर निकालें</string>
     <string name="editor_layer_more">अन्य विकल्प</string>
     <string name="editor_layer_drag_handle">क्रम बदलने के लिए खींचें</string>
+    <string name="editor_bg_short">रंग</string>
+    <string name="editor_grid_short">ग्रिड</string>
 </resources>

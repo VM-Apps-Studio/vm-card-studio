@@ -13,8 +13,8 @@ android {
         applicationId = "com.vmapps.cardstudio"
         minSdk = 24
         targetSdk = 35
-        versionCode = 42
-        versionName = "0.18.1"
+        versionCode = 43
+        versionName = "0.18.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         resourceConfigurations += listOf("en", "hi")

@@ -314,68 +314,85 @@ fun EditorScreen(
                 )
             }
 
-            // Interactive Toolbar
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(VmTokens.Space.gap),
+            // Balanced 2-Row Full-Width Toolbar (eliminates orphan Reset row & wasted right gap)
+            Column(
+                modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(VmTokens.Space.gap)
             ) {
-                VmChip(
-                    label = stringResource(R.string.editor_add_element),
-                    selected = true,
-                    leadingIcon = Icons.Outlined.Add,
-                    onClick = { showAddSheet = true }
-                )
-                VmChip(
-                    label = stringResource(R.string.editor_layer_count, sideElements.size),
-                    selected = false,
-                    leadingIcon = Icons.Outlined.Layers,
-                    onClick = { showLayersSheet = true }
-                )
-                VmChip(
-                    label = stringResource(R.string.editor_properties),
-                    selected = false,
-                    leadingIcon = Icons.Outlined.Tune,
-                    onClick = { if (selectedElement != null) showPropsSheet = true else showLayersSheet = true }
-                )
-                VmChip(
-                    label = stringResource(R.string.editor_bg_color),
-                    selected = false,
-                    leadingIcon = Icons.Outlined.Palette,
-                    onClick = { showBgColorSheet = true },
-                    dense = true
-                )
-                VmChip(
-                    label = stringResource(R.string.editor_grid),
-                    selected = snapGridEnabled && !cleanPreview,
-                    leadingIcon = Icons.Outlined.GridOn,
-                    onClick = {
-                        if (cleanPreview) {
-                            cleanPreview = false
-                            snapGridEnabled = true
-                        } else {
-                            snapGridEnabled = !snapGridEnabled
-                        }
-                    },
-                    dense = true
-                )
-                VmChip(
-                    label = stringResource(R.string.editor_clean_preview),
-                    selected = cleanPreview,
-                    leadingIcon = if (cleanPreview) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff,
-                    onClick = { cleanPreview = !cleanPreview },
-                    dense = true
-                )
-                VmChip(
-                    label = stringResource(R.string.editor_zoom_reset, (zoomFactor * 100).roundToInt()),
-                    selected = zoomFactor != 1f,
-                    leadingIcon = Icons.Outlined.ZoomIn,
-                    onClick = {
-                        zoomFactor = 1f
-                        panOffsetX = 0f
-                        panOffsetY = 0f
-                    },
-                    dense = true
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(VmTokens.Space.gap)
+                ) {
+                    VmChip(
+                        label = stringResource(R.string.editor_add_element),
+                        selected = true,
+                        leadingIcon = Icons.Outlined.Add,
+                        onClick = { showAddSheet = true },
+                        modifier = Modifier.weight(1f)
+                    )
+                    VmChip(
+                        label = stringResource(R.string.editor_layer_count, sideElements.size),
+                        selected = false,
+                        leadingIcon = Icons.Outlined.Layers,
+                        onClick = { showLayersSheet = true },
+                        modifier = Modifier.weight(1f)
+                    )
+                    VmChip(
+                        label = stringResource(R.string.editor_properties),
+                        selected = false,
+                        leadingIcon = Icons.Outlined.Tune,
+                        onClick = { if (selectedElement != null) showPropsSheet = true else showLayersSheet = true },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(VmTokens.Space.gap)
+                ) {
+                    VmChip(
+                        label = stringResource(R.string.editor_bg_short),
+                        selected = false,
+                        leadingIcon = Icons.Outlined.Palette,
+                        onClick = { showBgColorSheet = true },
+                        dense = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    VmChip(
+                        label = stringResource(R.string.editor_grid_short),
+                        selected = snapGridEnabled && !cleanPreview,
+                        leadingIcon = Icons.Outlined.GridOn,
+                        onClick = {
+                            if (cleanPreview) {
+                                cleanPreview = false
+                                snapGridEnabled = true
+                            } else {
+                                snapGridEnabled = !snapGridEnabled
+                            }
+                        },
+                        dense = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    VmChip(
+                        label = stringResource(R.string.editor_clean_preview),
+                        selected = cleanPreview,
+                        leadingIcon = if (cleanPreview) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff,
+                        onClick = { cleanPreview = !cleanPreview },
+                        dense = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    VmChip(
+                        label = "${(zoomFactor * 100).roundToInt()}%",
+                        selected = zoomFactor != 1f,
+                        leadingIcon = Icons.Outlined.ZoomIn,
+                        onClick = {
+                            zoomFactor = 1f
+                            panOffsetX = 0f
+                            panOffsetY = 0f
+                        },
+                        dense = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
             }
 
             // Canvas Card
